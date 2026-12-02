@@ -22,7 +22,7 @@ class ProblemSuggestion(models.Model):
     unit = models.ForeignKey(
         Unit, on_delete=models.CASCADE, help_text="The unit to suggest the problem for."
     )
-    weight = models.PositiveSmallIntegerField(
+    weight = models.PositiveSmallIntegerField(  # ty: ignore[no-matching-overload]
         choices=((2, 2), (3, 3), (5, 5), (9, 9)), null=True, blank=True
     )
     source = models.CharField(

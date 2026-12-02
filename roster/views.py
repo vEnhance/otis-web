@@ -278,7 +278,7 @@ def master_schedule(request: HttpRequest) -> HttpResponse:
 class UpdateInvoice(
     LoginRequiredMixin,
     AdminRequiredMixin,
-    UpdateView[Invoice, BaseModelForm[Invoice]],
+    UpdateView,
 ):
     model = Invoice
     fields = (
@@ -730,7 +730,7 @@ def giga_chart(request: HttpRequest, format_as: str) -> HttpResponse:
         if user is None:
             continue
         reg = student.reg
-        delta = timezone.now() - user.profile.last_seen
+        delta = timezone.now() - user.profile.last_seen  # ty: ignore[missing-attribute]
         days_since_last_seen = round(delta.total_seconds() / (3600 * 24), ndigits=2)
         socials: Manager[SocialAccount] = student.user.socialaccount_set  # type:ignore
 
@@ -915,7 +915,7 @@ def _active_staff_pks() -> set[int]:
     )
 
 
-class StudentAssistantList(StaffRequiredMixin, ListView[Assistant]):
+class StudentAssistantList(StaffRequiredMixin, ListView):
     model = Assistant
     template_name = "roster/student_assistant_list.html"
     context_object_name = "instructors"
@@ -946,7 +946,7 @@ class StudentAssistantList(StaffRequiredMixin, ListView[Assistant]):
             pk__in=Assistant.students.through.objects.values("student_id")
         )
         group, _ = Group.objects.get_or_create(name="Active Staff")
-        qs: QuerySet[User] = group.user_set.all()  # type: ignore
+        qs: QuerySet[User] = group.user_set.all()
         context["needs_sync"] = _active_staff_pks() != set(
             qs.values_list("pk", flat=True)
         )
@@ -1033,7 +1033,7 @@ def _user_summaries(users: Sequence[User]) -> list[dict[str, Any]]:
             f"{_social_label(account)} ({handle})"
             if (handle := _social_handle(account)) is not None
             else _social_label(account)
-            for account in user.socialaccount_set.all()  # type: ignore[attr-defined]
+            for account in user.socialaccount_set.all()  # ty: ignore[missing-attribute]
         ]
         auth_methods = socials + (["Password"] if user.has_usable_password() else [])
         summaries.append(
@@ -1129,7 +1129,7 @@ def user_merge(request: HttpRequest) -> HttpResponse:
         groups = list(impostor.groups.all())
         crewmate.groups.add(*groups)
         impostor.groups.clear()
-        impostor.is_active = False
+        impostor.is_active = False  # ty: ignore[invalid-assignment]
         impostor.save()
     messages.success(
         request,
@@ -1170,11 +1170,11 @@ def toggle_suspension(request: HttpRequest, student_pk: int) -> HttpResponse:
     student = get_object_or_404(Student.objects.select_related("user"), pk=student_pk)
     if student.is_suspended:
         student.standing = StudentStanding.PROBATION
-        student.user.is_active = True
+        student.user.is_active = True  # ty: ignore[invalid-assignment]
         summary = f"Unsuspended {student.name}, who is now on probation"
     else:
         student.standing = StudentStanding.SUSPENDED
-        student.user.is_active = False
+        student.user.is_active = False  # ty: ignore[invalid-assignment]
         summary = f"Suspended {student.name} and deactivated their account"
     with atomic():
         student.save()
@@ -1196,7 +1196,7 @@ def student_ids(request: HttpRequest) -> HttpResponse:
     )
 
 
-class AdList(VerifiedRequiredMixin, ListView[AssistantListing]):
+class AdList(VerifiedRequiredMixin, ListView):
     model = AssistantListing
     template_name = "roster/ad_list.html"
     context_object_name = "listings"
@@ -1220,9 +1220,7 @@ class AdList(VerifiedRequiredMixin, ListView[AssistantListing]):
         return context
 
 
-class AdUpdate(
-    StaffRequiredMixin, UpdateView[AssistantListing, BaseModelForm[AssistantListing]]
-):
+class AdUpdate(StaffRequiredMixin, UpdateView):
     model = AssistantListing
     template_name = "roster/ad_form.html"
     context_object_name = "listing"
@@ -1248,7 +1246,7 @@ class AdUpdate(
             assistant=assistant
         ).first() or AssistantListing(assistant=assistant)
 
-    def form_valid(self, form: BaseModelForm[AssistantListing]):
+    def form_valid(self, form: BaseModelForm):
         messages.success(self.request, "Updated successfully.")
         return super().form_valid(form)
 

@@ -15,7 +15,6 @@ from django.db.models.functions import Coalesce
 from django.db.models.query import QuerySet
 from django.db.models.query_utils import Q
 from django.forms import Select
-from django.forms.models import BaseModelForm
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.http.response import JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -64,21 +63,21 @@ TIMEZONE_SELECT_CHOICES = [
 ]
 
 
-class AdminUnitListView(AdminRequiredMixin, ListView[Unit]):
+class AdminUnitListView(AdminRequiredMixin, ListView):
     model = Unit
     queryset = Unit.objects.all()
     template_name = "core/admin_unit_list.html"
     context_object_name = "unit_list"
 
 
-class SortedUnitListView(LoginRequiredMixin, ListView[Unit]):
+class SortedUnitListView(LoginRequiredMixin, ListView):
     model = Unit
     queryset = Unit.objects.filter(group__hidden=False)
     template_name = "core/sorted_unit_list.html"
     context_object_name = "unit_list"
 
 
-class UnitGroupListView(LoginRequiredMixin, ListView[Unit]):
+class UnitGroupListView(LoginRequiredMixin, ListView):
     model = Unit
     context_object_name = "units"
     template_name = "core/unit_list.html"
@@ -284,7 +283,7 @@ def unit_solutions(request: HttpRequest, pk: int) -> HttpResponse:
 class UserProfileUpdateView(
     LoginRequiredMixin,
     SuccessMessageMixin,
-    UpdateView[UserProfile, BaseModelForm[UserProfile]],
+    UpdateView,
 ):
     model = UserProfile
     fields = (
@@ -409,15 +408,16 @@ def _user_activity(user: User) -> list[dict[str, Any]]:
     return activity
 
 
-class UserInfoView(AdminRequiredMixin, DetailView[User]):
+class UserInfoView(AdminRequiredMixin, DetailView):
     model = User
     template_name = "core/userinfo.html"
     context_object_name = "target_user"
+    object: User
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         user = self.object
-        context["social_accounts"] = user.socialaccount_set.all()  # type: ignore[attr-defined]
+        context["social_accounts"] = user.socialaccount_set.all()  # ty: ignore[missing-attribute]
         context["has_password"] = user.has_usable_password()
         context["groups"] = user.groups.all()
         context["students"] = (

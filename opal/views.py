@@ -212,29 +212,29 @@ def decorate_attempts(
     standings = _standings(hunt, {attempt.user.pk for attempt in rows})
     for attempt in rows:
         standing = standings.get(attempt.user.pk, NO_SOLVES)
-        attempt.solve_count = standing.solve_count  # type: ignore[attr-defined]
-        attempt.row_class = standing_row_class(  # type: ignore[attr-defined]
+        attempt.solve_count = standing.solve_count  # ty: ignore[missing-attribute]
+        attempt.row_class = standing_row_class(  # ty: ignore[missing-attribute]
             is_testsolver=tint_by_standing and standing.is_testsolver,
             has_finished=tint_by_standing and standing.has_finished,
             puzzle_unsolved=attempt.puzzle.pk not in standing.solved_puzzles,
             out_of_guesses=attempt.puzzle.pk in standing.exhausted_puzzles,
         )
         if attempt.is_correct:
-            attempt.emoji = correct_emoji(  # type: ignore[attr-defined]
+            attempt.emoji = correct_emoji(  # ty: ignore[missing-attribute]
                 is_testsolver=standing.is_testsolver,
                 is_metapuzzle=attempt.puzzle.is_metapuzzle,
             )
-            attempt.text_class = "text-success"  # type: ignore[attr-defined]
+            attempt.text_class = "text-success"  # ty: ignore[missing-attribute]
         elif attempt.is_close:
-            attempt.emoji = "▶️"  # type: ignore[attr-defined]
-            attempt.text_class = "text-dark"  # type: ignore[attr-defined]
+            attempt.emoji = "▶️"  # ty: ignore[missing-attribute]
+            attempt.text_class = "text-dark"  # ty: ignore[missing-attribute]
         else:
-            attempt.emoji = "✖️"  # type: ignore[attr-defined]
-            attempt.text_class = "text-danger"  # type: ignore[attr-defined]
+            attempt.emoji = "✖️"  # ty: ignore[missing-attribute]
+            attempt.text_class = "text-danger"  # ty: ignore[missing-attribute]
     return rows
 
 
-class HuntList(ListView[OpalHunt]):
+class HuntList(ListView):
     model = OpalHunt
     context_object_name = "hunts"
 
@@ -251,7 +251,7 @@ class HuntList(ListView[OpalHunt]):
         return context
 
 
-class PuzzleList(VerifiedRequiredMixin, ListView[OpalPuzzle]):
+class PuzzleList(VerifiedRequiredMixin, ListView):
     hunt: OpalHunt
     model = OpalPuzzle
     context_object_name = "puzzles"
@@ -280,7 +280,7 @@ class PuzzleList(VerifiedRequiredMixin, ListView[OpalPuzzle]):
         return context
 
 
-class AttemptsList(AdminRequiredMixin, ListView[OpalAttempt]):
+class AttemptsList(AdminRequiredMixin, ListView):
     model = OpalAttempt
     context_object_name = "attempts"
 
@@ -310,7 +310,7 @@ class AttemptsList(AdminRequiredMixin, ListView[OpalAttempt]):
         )
 
 
-class HuntAttemptsList(AdminRequiredMixin, ListView[OpalAttempt]):
+class HuntAttemptsList(AdminRequiredMixin, ListView):
     """Every guess on one hunt, newest first, a page at a time."""
 
     hunt: OpalHunt

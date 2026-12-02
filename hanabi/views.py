@@ -23,7 +23,7 @@ from otisweb.decorators import admin_required
 from otisweb.mixins import VerifiedRequiredMixin
 
 
-class HanabiContestList(ListView[HanabiContest]):
+class HanabiContestList(ListView):
     model = HanabiContest
     context_object_name = "contests"
 
@@ -44,7 +44,7 @@ class HanabiContestList(ListView[HanabiContest]):
         return context
 
 
-class HanabiReplayList(ListView[HanabiReplay]):
+class HanabiReplayList(ListView):
     model = HanabiReplay
     context_object_name = "replays"
     contest: HanabiContest
@@ -77,14 +77,12 @@ class HanabiReplayList(ListView[HanabiReplay]):
         return super().dispatch(request, *args, **kwargs)
 
 
-class HanabiPlayerCreateView(
-    VerifiedRequiredMixin, CreateView[HanabiPlayer, BaseModelForm[HanabiPlayer]]
-):
+class HanabiPlayerCreateView(VerifiedRequiredMixin, CreateView):
     model = HanabiPlayer
     fields = ("hanab_username",)
     raise_exception = True
 
-    def form_valid(self, form: BaseModelForm[HanabiPlayer]):
+    def form_valid(self, form: BaseModelForm):
         assert isinstance(self.request.user, User)
         messages.success(
             self.request, f"You set your username to {form.instance.hanab_username}."

@@ -48,7 +48,7 @@ class CurriculumForm(forms.Form):
             field_name = f"group-{n!s}"
             chosen_units = [unit for unit in group if unit.pk in original]
 
-            form_kwargs = {
+            form_kwargs: dict[str, Any] = {
                 "label": name,
                 "choices": tuple((unit.pk, unit.code) for unit in group),
                 "help_text": " ".join([unit.code for unit in group]),

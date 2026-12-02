@@ -288,7 +288,7 @@ def _inbox_return_url(
     return f"{url}?{params}" if params else url
 
 
-class _Inbox[M: models.Model](ListView[M]):
+class _Inbox[M: models.Model](ListView):
     """Responses to one survey, oldest first, filtered on whether they're read.
 
     Oldest first so they're read in the order they came in, which helps when
@@ -313,12 +313,12 @@ class _Inbox[M: models.Model](ListView[M]):
 
     def paginate_queryset(
         self, queryset: QuerySet[M], page_size: int
-    ) -> tuple[Paginator[M], Page[M], QuerySet[M], bool]:
+    ) -> tuple[Paginator, Page, QuerySet[M], bool]:
         # Marking a response read takes it out of the unread filter, so the page
         # the reader was on may no longer exist. Land on the last one, not a 404.
         paginator = self.get_paginator(queryset, page_size)
         page = paginator.get_page(self.request.GET.get("page"))
-        return paginator, page, page.object_list, page.has_other_pages()  # type: ignore[return-value]
+        return paginator, page, page.object_list, page.has_other_pages()
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)

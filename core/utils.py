@@ -2,7 +2,10 @@ import logging
 
 from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
-from django.core.files.storage import Storage, storages
+from django.core.files.storage import (
+    Storage,
+    storages,  # ty: ignore[missing-module-member]
+)
 from django.http import Http404, HttpRequest
 from django.http.response import (
     HttpResponse,
@@ -51,7 +54,7 @@ def get_protected_etag(storage: Storage, path: str, user: User) -> str | None:
         logger.exception("Could not stat %s, serving it unconditionally", path)
         return None
     payload = f"{path}:{mtime.timestamp()}:{user.pk}"
-    digest = salted_hmac(ETAG_SALT, payload, algorithm="sha256").hexdigest()
+    digest = salted_hmac(ETAG_SALT, payload, algorithm="sha256").hexdigest()  # ty: ignore[unknown-argument]
     return f'W/"{digest[:ETAG_LENGTH]}"'
 
 

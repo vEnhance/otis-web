@@ -53,9 +53,8 @@ def get_watermark_text(user: User) -> str:
 
 def _sign(payload: str) -> str:
     """Return a keyed digest of `payload`."""
-    return salted_hmac(WATERMARK_SALT, payload, algorithm="sha256").hexdigest()[
-        :SIG_LENGTH
-    ]
+    digest = salted_hmac(WATERMARK_SALT, payload, algorithm="sha256")  # ty: ignore[unknown-argument]
+    return digest.hexdigest()[:SIG_LENGTH]
 
 
 def get_corner_text(user: User) -> str:

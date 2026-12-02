@@ -1,12 +1,11 @@
 import io
-from collections.abc import Iterable
 from functools import cache
 from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.files.base import ContentFile
-from django.core.files.storage import storages
+from django.core.files.storage import storages  # ty: ignore[missing-module-member]
 from factory.declarations import LazyAttribute, Sequence, SubFactory
 from factory.django import DjangoModelFactory
 from factory.faker import Faker
@@ -35,13 +34,13 @@ class UserFactory(DjangoModelFactory):
     email = Faker("ascii_safe_email")
 
     @post_generation
-    def groups(self, create: bool, extracted: Iterable[Group], **kwargs: Any):
+    def groups(self, create: bool, extracted: list[Group] | None, **kwargs: Any):
         del kwargs
         if not create or not extracted:
             # Simple build, or nothing to add, do nothing.
             return
         # Add the iterable of groups using bulk addition
-        self.groups.add(*extracted)  # type: ignore
+        self.groups.add(*extracted)
 
 
 class UnitGroupFactory(DjangoModelFactory):

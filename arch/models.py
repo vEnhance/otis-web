@@ -9,7 +9,7 @@ from django.urls import reverse
 from arch.utils import get_disk_statement_from_puid
 
 if TYPE_CHECKING:
-    from django.db.models.fields.related_descriptors import RelatedManager
+    from django.db.models.manager import RelatedManager
 
     assert hasattr(reversion, "register")
 

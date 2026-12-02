@@ -33,7 +33,7 @@ from .models import Guess, Market
 # Create your views here.
 
 
-class SubmitGuess(VerifiedRequiredMixin, CreateView[Guess, BaseModelForm[Guess]]):
+class SubmitGuess(VerifiedRequiredMixin, CreateView):
     model = Guess
     context_object_name = "guess"
     fields = (
@@ -51,7 +51,7 @@ class SubmitGuess(VerifiedRequiredMixin, CreateView[Guess, BaseModelForm[Guess]]
         form.instance.market = self.market
         return form
 
-    def form_valid(self, form: BaseModelForm[Guess]):
+    def form_valid(self, form: BaseModelForm):
         messages.success(
             self.request, f"You submitted a guess of {form.instance.value}"
         )
@@ -92,7 +92,7 @@ class SubmitGuess(VerifiedRequiredMixin, CreateView[Guess, BaseModelForm[Guess]]
         return super().dispatch(request, *args, **kwargs)
 
 
-class MarketResults(LoginRequiredMixin, ListView[Guess]):
+class MarketResults(LoginRequiredMixin, ListView):
     model = Guess
     context_object_name = "guesses"
     request: AuthHttpRequest
@@ -151,7 +151,7 @@ def recompute(request: AuthHttpRequest, market_slug: str):
     return HttpResponseRedirect(reverse("market-results", args=(market_slug,)))
 
 
-class MarketList(LoginRequiredMixin, ListView[Market]):
+class MarketList(LoginRequiredMixin, ListView):
     model = Market
     context_object_name = "markets"
     extra_context: ClassVar[dict[str, Any]] = {"past": False}
@@ -183,7 +183,7 @@ class MarketListPast(MarketList):
         return markets.order_by("-end_date").filter(semester__active=False)
 
 
-class MarketSpades(LoginRequiredMixin, ListView[Guess]):
+class MarketSpades(LoginRequiredMixin, ListView):
     model = Guess
     context_object_name = "guesses"
     request: AuthHttpRequest
@@ -207,9 +207,10 @@ class MarketSpades(LoginRequiredMixin, ListView[Guess]):
         )
 
 
-class UpdateGuess(VerifiedRequiredMixin, UpdateView[Guess, BaseModelForm[Guess]]):
+class UpdateGuess(VerifiedRequiredMixin, UpdateView):
     model = Guess
     context_object_name = "guess"
+    object: Guess
     fields = (
         "value",
         "public",
@@ -226,7 +227,7 @@ class UpdateGuess(VerifiedRequiredMixin, UpdateView[Guess, BaseModelForm[Guess]]
             user=self.request.user,
         )
 
-    def form_valid(self, form: BaseModelForm[Guess]):
+    def form_valid(self, form: BaseModelForm):
         messages.success(
             self.request, f"You updated your guess to {form.instance.value}"
         )
@@ -260,7 +261,7 @@ class UpdateGuess(VerifiedRequiredMixin, UpdateView[Guess, BaseModelForm[Guess]]
         return super().dispatch(request, *args, **kwargs)
 
 
-class GuessView(LoginRequiredMixin, DetailView[Guess]):
+class GuessView(LoginRequiredMixin, DetailView):
     model = Guess
     context_object_name = "guess"
 
@@ -287,7 +288,7 @@ class GuessView(LoginRequiredMixin, DetailView[Guess]):
         return super().dispatch(request, *args, **kwargs)
 
 
-class MarketCreateView(AdminRequiredMixin, CreateView[Market, BaseModelForm[Market]]):
+class MarketCreateView(AdminRequiredMixin, CreateView):
     model = Market
     form_class = MarketCreateForm
     object: Market
@@ -322,7 +323,7 @@ class MarketCreateView(AdminRequiredMixin, CreateView[Market, BaseModelForm[Mark
 
         return initial
 
-    def form_valid(self, form: BaseModelForm[Market]):
+    def form_valid(self, form: BaseModelForm):
         messages.success(self.request, f"Created new market {form.instance.slug}.")
 
         semester = Semester.objects.get(active=True)

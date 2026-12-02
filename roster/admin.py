@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Any
 
 from django.contrib import admin
 from django.contrib.admin.options import ModelAdmin
@@ -30,7 +29,7 @@ class RosterResource(resources.ModelResource):
     user_name = fields.Field(
         column_name="User Name",
         attribute="user",
-        widget=widgets.ForeignKeyWidget(User, "username"),  # type: ignore
+        widget=widgets.ForeignKeyWidget(User, "username"),
     )
 
 
@@ -58,7 +57,7 @@ class NeedsFinaidListFilter(admin.SimpleListFilter):
     title = "Finaid status"
     parameter_name = "needs_finaid"
 
-    def lookups(self, request, model_admin: ModelAdmin[Any]):
+    def lookups(self, request, model_admin: ModelAdmin):
         return [
             ("0", "No finaid requested"),
             ("1", "Finaid awarded"),
@@ -188,7 +187,7 @@ class OwedFilter(admin.SimpleListFilter):
     def lookups(
         self,
         request: HttpRequest,
-        model_admin: ModelAdmin[Any],
+        model_admin: ModelAdmin,
     ) -> list[tuple[str, str]]:
         del request, model_admin
         return [
@@ -258,7 +257,7 @@ class StudentIEResource(RosterResource):
     semester_name = fields.Field(
         column_name="Semester Name",
         attribute="semester",
-        widget=widgets.ForeignKeyWidget(Semester, "name"),  # type: ignore
+        widget=widgets.ForeignKeyWidget(Semester, "name"),
     )
 
     class Meta:
@@ -277,7 +276,7 @@ class StudentIEResource(RosterResource):
 
 
 class AssistantInline(admin.TabularInline):
-    model = Student.assistants.through  # type: ignore
+    model = Student.assistants.through
     verbose_name = "Assistant"
     verbose_name_plural = "Assistants"
     extra = 0

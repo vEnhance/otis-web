@@ -94,7 +94,7 @@ class YearbookIndex(VerifiedRequiredMixin, TemplateView):
         return context
 
 
-class YearbookList(VerifiedRequiredMixin, ListView[YearbookEntry]):
+class YearbookList(VerifiedRequiredMixin, ListView):
     model = YearbookEntry
     context_object_name = "entries"
     paginate_by = ENTRIES_PER_PAGE
@@ -120,7 +120,7 @@ def jump(request: HttpRequest) -> HttpResponse:
     return HttpResponseRedirect(form.cleaned_data["entry"].get_absolute_url())
 
 
-class YearbookDetail(VerifiedRequiredMixin, DetailView[YearbookEntry]):
+class YearbookDetail(VerifiedRequiredMixin, DetailView):
     model = YearbookEntry
     context_object_name = "entry"
     object: YearbookEntry
@@ -136,9 +136,7 @@ class YearbookDetail(VerifiedRequiredMixin, DetailView[YearbookEntry]):
         return context
 
 
-class YearbookCreate(
-    VerifiedRequiredMixin, CreateView[YearbookEntry, YearbookEntryForm]
-):
+class YearbookCreate(VerifiedRequiredMixin, CreateView):
     model = YearbookEntry
     form_class = YearbookEntryForm
 
@@ -171,9 +169,7 @@ class YearbookCreate(
         return super().form_valid(form)
 
 
-class YearbookUpdate(
-    VerifiedRequiredMixin, UpdateView[YearbookEntry, YearbookEntryForm]
-):
+class YearbookUpdate(VerifiedRequiredMixin, UpdateView):
     model = YearbookEntry
     form_class = YearbookEntryForm
 

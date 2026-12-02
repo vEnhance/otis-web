@@ -26,7 +26,7 @@ def answerize(s: str) -> str:
     return "".join(c for c in s.upper() if c in ALLOWED_ANSWER_CHARACTERS)
 
 
-def sha256_of(f: File[Any]) -> str:
+def sha256_of(f: File) -> str:
     """Fingerprint a file's bytes, so a sync can tell which PDFs actually changed.
 
     Reads in chunks rather than all at once, since these are PDFs and the caller

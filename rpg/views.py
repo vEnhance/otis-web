@@ -178,7 +178,7 @@ def submit_diamond(request: AuthHttpRequest) -> HttpResponse:
     return redirect("achievements-listing")
 
 
-class AchievementList(LoginRequiredMixin, ListView[Achievement]):
+class AchievementList(LoginRequiredMixin, ListView):
     template_name = "rpg/diamond_list.html"
 
     def get_queryset(self) -> QuerySet[Achievement]:
@@ -214,7 +214,7 @@ class AchievementList(LoginRequiredMixin, ListView[Achievement]):
         return context
 
 
-class AchievementDetail(VerifiedRequiredMixin, DetailView[Achievement]):
+class AchievementDetail(VerifiedRequiredMixin, DetailView):
     template_name = "rpg/diamond_solution.html"
     model = Achievement
     context_object_name = "achievement"
@@ -225,6 +225,7 @@ class AchievementDetail(VerifiedRequiredMixin, DetailView[Achievement]):
     # to be safe for a read-only DetailView but breaks the moment the view can write.
     def get_object(self, queryset: QuerySet[Achievement] | None = None) -> Achievement:
         achievement = super().get_object(queryset)
+        assert isinstance(achievement, Achievement)
         user = self.request.user
         if not isinstance(user, User):
             raise PermissionDenied("Log in first")
@@ -242,7 +243,7 @@ class AchievementDetail(VerifiedRequiredMixin, DetailView[Achievement]):
         return achievement
 
 
-class FoundList(LoginRequiredMixin, StaffRequiredMixin, ListView[AchievementUnlock]):
+class FoundList(LoginRequiredMixin, StaffRequiredMixin, ListView):
     raise_exception = True
     template_name = "rpg/found_list.html"
     context_object_name = "unlocks_list"
@@ -344,7 +345,7 @@ def prestige(request: AuthHttpRequest, student_pk: int) -> HttpResponse:
     return render(request, "rpg/prestige_form.html", context)
 
 
-class PalaceList(LoginRequiredMixin, ListView[PalaceCarving]):
+class PalaceList(LoginRequiredMixin, ListView):
     model = PalaceCarving
     context_object_name = "palace_carvings"
     template_name = "rpg/palace.html"
@@ -365,7 +366,7 @@ class PalaceList(LoginRequiredMixin, ListView[PalaceCarving]):
         return context
 
 
-class AdminPalaceList(AdminRequiredMixin, ListView[PalaceCarving]):
+class AdminPalaceList(AdminRequiredMixin, ListView):
     model = PalaceCarving
     context_object_name = "palace_carvings"
     template_name = "rpg/palace.html"
@@ -380,7 +381,7 @@ class AdminPalaceList(AdminRequiredMixin, ListView[PalaceCarving]):
 class PalaceUpdate(
     LoginRequiredMixin,
     SuccessMessageMixin,
-    UpdateView[PalaceCarving, BaseModelForm[PalaceCarving]],
+    UpdateView,
 ):
     model = PalaceCarving
     fields = (
@@ -416,7 +417,7 @@ class PalaceUpdate(
 
 class DiamondUpdate(
     LoginRequiredMixin,
-    UpdateView[Achievement, BaseModelForm[Achievement]],
+    UpdateView,
 ):
     model = Achievement
     fields = (
@@ -431,7 +432,7 @@ class DiamondUpdate(
     )
     success_message = "Updated diamond successfully."
 
-    def get_form(self, form_class: Any = None) -> BaseModelForm[Achievement]:
+    def get_form(self, form_class: Any = None) -> BaseModelForm:
         form = super().get_form(form_class)
         form.fields["code"].required = True
         return form
@@ -455,7 +456,7 @@ class DiamondUpdate(
         )
         return achievement
 
-    def form_valid(self, form: BaseModelForm[Achievement]):
+    def form_valid(self, form: BaseModelForm):
         form.instance.creator = self.student.user
         messages.success(self.request, "Successfully forged diamond.")
         return super().form_valid(form)
@@ -469,7 +470,7 @@ class DiamondUpdate(
         return reverse("diamond-update", args=(self.student.pk,))
 
 
-class GithubLandingView(ListView[VulnerabilityRecord]):
+class GithubLandingView(ListView):
     model = VulnerabilityRecord
     template_name = "rpg/github_landing.html"
     context_object_name = "vulnerabilities"

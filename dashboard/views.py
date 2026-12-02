@@ -161,7 +161,7 @@ def certify(
         return render(request, "dashboard/certify.html", context)
 
 
-class PSetQueueList(LoginRequiredMixin, ListView[PSet]):
+class PSetQueueList(LoginRequiredMixin, ListView):
     template_name = "dashboard/pset_queue_list.html"
 
     def get_queryset(self) -> QuerySet[PSet]:
@@ -233,7 +233,7 @@ def submit_pset(request: HttpRequest, student_pk: int) -> HttpResponse:
     return render(request, "dashboard/submit_pset_form.html", context)
 
 
-class StudentPSetList(LoginRequiredMixin, ListView[PSet]):
+class StudentPSetList(LoginRequiredMixin, ListView):
     template_name = "dashboard/student_pset_list.html"
 
     def get_queryset(self) -> QuerySet[PSet]:
@@ -436,14 +436,14 @@ def past(request: AuthHttpRequest, semester_pk: int | None = None):
     return render(request, "dashboard/stulist.html", context)
 
 
-class SemesterList(LoginRequiredMixin, ListView[Semester]):
+class SemesterList(LoginRequiredMixin, ListView):
     model = Semester
     template_name = "dashboard/semester_list.html"
 
     def get_queryset(self) -> QuerySet[Semester]:
         queryset = super().get_queryset()
-        queryset = queryset.annotate(count=Count("student"))  # type: ignore
-        return queryset  # type: ignore
+        queryset = queryset.annotate(count=Count("student"))
+        return queryset
 
 
 @admin_required
@@ -457,7 +457,7 @@ def idlewarn(request: AuthHttpRequest) -> HttpResponse:
     queryset = annotate_student_queryset_with_scores(
         get_visible_students(request.user).filter(standing__in=LEGIT_STANDINGS)
     )
-    queryset = queryset.annotate(latest_pset=Subquery(newest))  # type: ignore
+    queryset = queryset.annotate(latest_pset=Subquery(newest))
     rows = get_student_rows(queryset)
     for row in rows:
         row["days_since_last_seen"] = get_days_since(row["last_seen"])
@@ -475,7 +475,7 @@ def idlewarn(request: AuthHttpRequest) -> HttpResponse:
     return render(request, "dashboard/idlewarn.html", context)
 
 
-class DownloadList(LoginRequiredMixin, ListView[SemesterDownloadFile]):
+class DownloadList(LoginRequiredMixin, ListView):
     template_name = "dashboard/download_list.html"
 
     def get_queryset(self) -> QuerySet[SemesterDownloadFile]:
@@ -499,7 +499,7 @@ def download_file(request: AuthHttpRequest, pk: int) -> HttpResponse:
     return HttpResponseRedirect(download.content.url)
 
 
-class AnnouncementList(VerifiedRequiredMixin, ListView[Announcement]):
+class AnnouncementList(VerifiedRequiredMixin, ListView):
     template_name = "dashboard/announcement_list.html"
     model = Announcement
     context_object_name = "announcements"
@@ -512,14 +512,14 @@ class AnnouncementList(VerifiedRequiredMixin, ListView[Announcement]):
         return context
 
 
-class AnnouncementDetail(VerifiedRequiredMixin, DetailView[Announcement]):
+class AnnouncementDetail(VerifiedRequiredMixin, DetailView):
     slug_url_kwarg = "announcement_slug"
     template_name = "dashboard/announcement_detail.html"
     model = Announcement
     object_name = "announcement"
 
 
-class PSetDetail(LoginRequiredMixin, DetailView[PSet]):
+class PSetDetail(LoginRequiredMixin, DetailView):
     template_name = "dashboard/pset_detail.html"
     model = PSet
     object_name = "pset"
@@ -530,6 +530,7 @@ class PSetDetail(LoginRequiredMixin, DetailView[PSet]):
     # LoginRequiredMixin in the MRO and so never ran the login check at all.
     def get_object(self, queryset: QuerySet[PSet] | None = None) -> PSet:
         pset = super().get_object(queryset)
+        assert isinstance(pset, PSet)
         if not can_view(self.request, pset.student):
             raise PermissionDenied("Can't view work by this student")
         return pset

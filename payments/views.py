@@ -98,7 +98,7 @@ def checkout(
                 }
             ],
         )
-        return JsonResponse({"sessionId": checkout_session["id"]})  # type: ignore
+        return JsonResponse({"sessionId": checkout_session["id"]})
     else:
         return HttpResponseForbidden("Need to use request method GET")
 
@@ -147,7 +147,7 @@ def process_payment(amount: int, invoice: Invoice, stripe_id: str = "") -> Payme
         Invoice.objects.filter(pk=invoice.pk).update(
             total_paid=F("total_paid") + amount
         )
-        invoice.refresh_from_db(fields=("total_paid",))
+        invoice.refresh_from_db(fields=["total_paid"])
     return payment_log
 
 
@@ -261,7 +261,7 @@ def cancelled(request: HttpRequest) -> HttpResponse:
     return HttpResponse("Cancelled payment")
 
 
-class WorkerDetail(LoginRequiredMixin, DetailView[Worker]):
+class WorkerDetail(LoginRequiredMixin, DetailView):
     model = Worker
     context_object_name = "worker"
     template_name = "payments/worker_detail.html"
@@ -271,7 +271,7 @@ class WorkerDetail(LoginRequiredMixin, DetailView[Worker]):
         return worker
 
 
-class WorkerUpdate(VerifiedRequiredMixin, UpdateView[Worker, BaseModelForm[Worker]]):
+class WorkerUpdate(VerifiedRequiredMixin, UpdateView):
     model = Worker
     context_object_name = "worker"
     template_name = "payments/worker_form.html"
@@ -292,7 +292,7 @@ class WorkerUpdate(VerifiedRequiredMixin, UpdateView[Worker, BaseModelForm[Worke
         return reverse("worker-detail")
 
 
-class JobFolderList(VerifiedRequiredMixin, ListView[JobFolder]):
+class JobFolderList(VerifiedRequiredMixin, ListView):
     model = JobFolder
     context_object_name = "jobfolders"
 
@@ -331,7 +331,7 @@ class JobFolderList(VerifiedRequiredMixin, ListView[JobFolder]):
         return context
 
 
-class JobList(VerifiedRequiredMixin, ListView[Job]):
+class JobList(VerifiedRequiredMixin, ListView):
     model = Job
     context_object_name = "jobs"
 
@@ -358,7 +358,7 @@ class JobList(VerifiedRequiredMixin, ListView[Job]):
         return context
 
 
-class JobDetail(VerifiedRequiredMixin, DetailView[Job]):
+class JobDetail(VerifiedRequiredMixin, DetailView):
     model = Job
     context_object_name = "job"
 
@@ -414,9 +414,10 @@ def job_claim(request: HttpRequest, pk: int) -> HttpResponse:
         return HttpResponseRedirect(job.get_absolute_url())
 
 
-class JobUpdate(VerifiedRequiredMixin, UpdateView[Job, BaseModelForm[Job]]):
+class JobUpdate(VerifiedRequiredMixin, UpdateView):
     model = Job
     context_object_name = "job"
+    object: Job
     template_name = "payments/job_form.html"
     fields = (
         "payment_preference",
@@ -430,6 +431,7 @@ class JobUpdate(VerifiedRequiredMixin, UpdateView[Job, BaseModelForm[Job]]):
         # guards GET requests too (the form leaks the assignee's submission) and so
         # that it runs *before* any changes are written to the database.
         job = super().get_object(queryset)
+        assert isinstance(job, Job)
         if job.assignee is None:
             raise PermissionDenied("Someone needs to claim this job first.")
         elif self.request.user != job.assignee.user:
@@ -438,7 +440,7 @@ class JobUpdate(VerifiedRequiredMixin, UpdateView[Job, BaseModelForm[Job]]):
             raise PermissionDenied("This job is already completed.")
         return job
 
-    def form_valid(self, form: BaseModelForm[Job]):
+    def form_valid(self, form: BaseModelForm):
         self.object.progress = "JOB_SUB"
         messages.success(self.request, "Successfully submitted.")
         return super().form_valid(form)
@@ -447,7 +449,7 @@ class JobUpdate(VerifiedRequiredMixin, UpdateView[Job, BaseModelForm[Job]]):
         return self.object.get_absolute_url()
 
 
-class InactiveWorkerList(AdminRequiredMixin, ListView[Worker]):
+class InactiveWorkerList(AdminRequiredMixin, ListView):
     model = Worker
     context_object_name = "workers"
     template_name: str = "payments/inactive_worker_list.html"

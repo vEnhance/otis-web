@@ -75,6 +75,11 @@ def test_huge_exponents():
 
 
 @pytest.mark.django_db
+def test_quiz_deadline_without_due_date():
+    assert QuizFactory.create(due_date=None).deadline is None
+
+
+@pytest.mark.django_db
 def test_pdf():
     pass
 

@@ -20,7 +20,7 @@ from .models import ProblemSuggestion
 
 class ProblemSuggestionCreate(
     VerifiedRequiredMixin,
-    CreateView[ProblemSuggestion, BaseModelForm[ProblemSuggestion]],
+    CreateView,
 ):
     context_object_name = "problem_suggestion"
     fields = (
@@ -36,7 +36,7 @@ class ProblemSuggestionCreate(
     )
     model = ProblemSuggestion
 
-    def get_form(self, *args: Any, **kwargs: Any) -> BaseModelForm[ProblemSuggestion]:
+    def get_form(self, *args: Any, **kwargs: Any) -> BaseModelForm:
         form = super(CreateView, self).get_form(*args, **kwargs)
         form.fields["unit"].queryset = Unit.objects.filter(group__hidden=False)  # type: ignore
         form.fields["unit"].empty_label = "Search for a unit..."  # type: ignore
@@ -51,7 +51,7 @@ class ProblemSuggestionCreate(
                 initial["unit"] = uid
         return initial
 
-    def form_valid(self, form: BaseModelForm[ProblemSuggestion]):
+    def form_valid(self, form: BaseModelForm):
         form.instance.user = self.request.user
         messages.success(
             self.request,
@@ -63,9 +63,7 @@ class ProblemSuggestionCreate(
         return reverse("suggest-new", kwargs=self.kwargs)
 
 
-class ProblemSuggestionUpdate(
-    LoginRequiredMixin, UpdateView[ProblemSuggestion, BaseModelForm[ProblemSuggestion]]
-):
+class ProblemSuggestionUpdate(LoginRequiredMixin, UpdateView):
     context_object_name = "suggestion"
     fields = (
         "unit",
@@ -81,7 +79,7 @@ class ProblemSuggestionUpdate(
     model = ProblemSuggestion
     object: ProblemSuggestion
 
-    def get_form(self, *args: Any, **kwargs: Any) -> BaseModelForm[ProblemSuggestion]:
+    def get_form(self, *args: Any, **kwargs: Any) -> BaseModelForm:
         form = super().get_form(*args, **kwargs)
         form.fields["unit"].empty_label = "Search for a unit..."  # type: ignore
         return form
@@ -89,13 +87,14 @@ class ProblemSuggestionUpdate(
     def get_success_url(self):
         return reverse("suggest-update", kwargs=self.kwargs)
 
-    def form_valid(self, form: BaseModelForm[ProblemSuggestion]):
+    def form_valid(self, form: BaseModelForm):
         self.object.status = "SUGG_NEW"
         messages.success(self.request, "Edits saved.")
         return super().form_valid(form)
 
     def get_object(self, *args: Any, **kwargs: Any) -> ProblemSuggestion:
-        obj: ProblemSuggestion = super().get_object(*args, **kwargs)
+        obj = super().get_object(*args, **kwargs)
+        assert isinstance(obj, ProblemSuggestion)
         assert isinstance(self.request.user, User)
         if not (self.request.user.is_staff or self.request.user == obj.user):
             raise PermissionDenied("Logged-in user cannot view this suggestion")
@@ -115,13 +114,14 @@ class ProblemSuggestionDelete(LoginRequiredMixin, DeleteView):
 
     def get_object(self, *args: Any, **kwargs: Any) -> ProblemSuggestion:
         obj = super().get_object(*args, **kwargs)
+        assert isinstance(obj, ProblemSuggestion)
         assert isinstance(self.request.user, User)
         if obj.user != self.request.user and not self.request.user.is_staff:
             raise PermissionDenied("Not authorized to delete this file")
         return obj
 
 
-class ProblemSuggestionList(LoginRequiredMixin, ListView[ProblemSuggestion]):
+class ProblemSuggestionList(LoginRequiredMixin, ListView):
     context_object_name = "problem_suggestions"
 
     def get_queryset(self):
@@ -130,7 +130,7 @@ class ProblemSuggestionList(LoginRequiredMixin, ListView[ProblemSuggestion]):
         return queryset
 
 
-class SuggestionQueueList(LoginRequiredMixin, ListView[ProblemSuggestion]):
+class SuggestionQueueList(LoginRequiredMixin, ListView):
     template_name = "suggestions/suggestion_queue_list.html"
     context_object_name = "suggestions"
 

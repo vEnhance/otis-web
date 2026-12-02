@@ -30,7 +30,7 @@ from .models import (
 )
 
 
-class PonziSchemeList(VerifiedRequiredMixin, ListView[PonziScheme]):
+class PonziSchemeList(VerifiedRequiredMixin, ListView):
     model = PonziScheme
     context_object_name = "schemes"
     extra_context: ClassVar[dict[str, Any]] = {

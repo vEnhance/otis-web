@@ -44,7 +44,7 @@ def validate_username(value: str) -> None:
         )
 
 
-def validate_at_most_1mb(f: File):  # type: ignore
+def validate_at_most_1mb(f: File):
     if f.size > 1024 * 1024:
         raise ValidationError("At most 1MB allowed")
 
@@ -61,7 +61,7 @@ class SocialLink(NamedTuple):
     url: str  # blank for accounts with no linkable public profile
 
 
-def avatar_file_name(instance: "YearbookEntry", filename: str) -> str:
+def avatar_file_name(instance: models.Model, filename: str) -> str:
     del instance
     ext = os.path.splitext(filename)[-1].lower()
     n = random.randrange(0, 2**64)

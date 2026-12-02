@@ -1,4 +1,4 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.models import AbstractBaseUser, AnonymousUser, User
@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.http.response import HttpResponseBase
 
 AnyUser = AbstractBaseUser | AnonymousUser
-ViewFunc = Callable[..., HttpResponseBase | Awaitable[HttpResponseBase]]
+ViewFunc = Callable[..., HttpResponseBase]
 
 
 def auth_test(

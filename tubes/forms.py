@@ -12,7 +12,7 @@ from .models import (
 )
 
 
-class OIMEContributorForm(forms.ModelForm[OIMEContributor]):
+class OIMEContributorForm(forms.ModelForm):
     class Meta:
         model = OIMEContributor
         fields = (
@@ -22,7 +22,7 @@ class OIMEContributorForm(forms.ModelForm[OIMEContributor]):
         )
 
 
-class OIMEProposalForm(forms.ModelForm[OIMEProposal]):
+class OIMEProposalForm(forms.ModelForm):
     subject = forms.ChoiceField(
         choices=OIMEProposal.SUBJECT_CHOICES,
         widget=forms.RadioSelect,
@@ -68,7 +68,7 @@ class OIMEAnswerForm(forms.Form):
     )
 
 
-class OIMECommentForm(forms.ModelForm[OIMEComment]):
+class OIMECommentForm(forms.ModelForm):
     class Meta:
         model = OIMEComment
         fields = ("content",)
@@ -77,7 +77,7 @@ class OIMECommentForm(forms.ModelForm[OIMEComment]):
         }
 
 
-class OIMESelectionForm(forms.ModelForm[OIMESelection]):
+class OIMESelectionForm(forms.ModelForm):
     """The editor-in-chief's controls on one selected problem, other than status."""
 
     class Meta:
@@ -97,10 +97,10 @@ class OIMESelectionForm(forms.ModelForm[OIMESelection]):
     ) -> None:
         super().__init__(*args, **kwargs)
         field = self.fields["editor"]
-        field.queryset = (  # type: ignore[attr-defined]
+        field.queryset = (  # ty: ignore[missing-attribute]
             editors if editors is not None else editor_choices(self.instance.year)
         )
-        field.label_from_instance = lambda c: f"{c} ({c.load})"  # type: ignore[attr-defined]
+        field.label_from_instance = lambda c: f"{c} ({c.load})"  # ty: ignore[missing-attribute]
 
 
 def editor_choices(year: OIMEYear) -> QuerySet[OIMEContributor]:

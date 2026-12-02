@@ -47,7 +47,8 @@ class PrestigeContractForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.meters = meters
         self.max_level = max_level
-        for suit, field in self.fields.items():
+        for suit in SUITS:
+            field = self.fields[suit]
             meter: Meter = meters[suit]
             if meter.value < 0:
                 field.help_text = f"You have a negative total of {meter.value} in this statistic. No offering is possible."
@@ -68,7 +69,8 @@ class PrestigeContractForm(forms.Form):
                 f"The total sum of the offerings must be exactly {self.max_level}. "
                 f"The given values {' + '.join(str(_) for _ in offered.values())} sum to {offered_sum}."
             )
-        for suit, levels in offered.items():
+        for suit in SUITS:
+            levels = offered[suit]
             assert levels is not None
             if levels > (level := self.meters[suit].level):
                 self.add_error(suit, f"You only have {level} levels to offer.")

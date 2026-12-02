@@ -53,7 +53,7 @@ class OpalPuzzleAdmin(admin.ModelAdmin):
         self,
         request: HttpRequest,
         obj: OpalPuzzle,
-        form: ModelForm[OpalPuzzle],
+        form: ModelForm,
         change: bool,
     ) -> None:
         if "content" in form.changed_data:

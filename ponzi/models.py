@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 if TYPE_CHECKING:
-    from django.db.models.fields.related_descriptors import RelatedManager
+    from django.db.models.manager import RelatedManager
 
 MAX_INVESTMENT = 10
 INVESTMENT_COOLDOWN = timedelta(days=1)
