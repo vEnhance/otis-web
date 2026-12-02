@@ -30,9 +30,9 @@ make runserver        # Run Django development server (runserver_plus)
 make createsuperuser  # Create an admin user
 make migrate          # Apply database migrations
 make migrations       # Create new migrations, then format them
-make check            # Django checks, template validation, missing-migration check, ty
+make check            # Django checks, template validation, missing-migration check
 make test             # Run tests with coverage
-make fmt              # Run all formatters and linters via prek
+make fmt              # Run all formatters, linters, and ty via prek
 make ci               # fmt + check + test, i.e. everything GitHub Actions runs
 ```
 
@@ -70,7 +70,7 @@ aincrad/            JSON API endpoints for external scripts (token-authenticated
 
 - Follow Google's Python style guide
 - Use type annotations for function parameters and return types
-- Run `make fmt` before committing and `make check` to verify types
+- Run `make fmt` before committing; it also runs ty to verify types
 
 ### Commits
 

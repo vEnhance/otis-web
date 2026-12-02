@@ -38,7 +38,6 @@ check:
 	uv run python manage.py check
 	uv run python manage.py validate_templates
 	uv run python manage.py makemigrations --check --dry-run
-	uv run ty check
 
 test:
 	uv run pytest -n auto --cov --cov-report=term-missing --cov-report=lcov:coverage/lcov.info
