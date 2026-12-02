@@ -64,6 +64,7 @@ dev = [
   "werkzeug>=3.1.9",
   "prek>=0.5.10",
   "django-types>=0.24.0",
+  "ty>=1.0.0",
 ]
 
 [tool.pytest.ini_options]
