@@ -115,7 +115,7 @@ We use `ty` to catch type errors and other issues.
 This means type annotations are usually required for function
 parameters or when initializing empty lists or dictionaries.
 
-To use `ty`, you can run `uv run ty check` or just `make fmt`.
+`ty` runs as one of the prek hooks, so `make fmt` (or any commit) checks types.
 
 If your editor supports language server protocols,
 you should be able to catch these errors inline.
