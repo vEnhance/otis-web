@@ -463,7 +463,7 @@ def get_student_rows(queryset: QuerySet[Student]) -> list[dict[str, Any]]:
         row["prestige"] = student.num_prestiges  # type: ignore
         row["sort_level"] = 1000 * row["prestige"] + row["level"]
         try:
-            row["last_seen"] = student.user.profile.last_seen
+            row["last_seen"] = student.user.profile.last_seen  # ty: ignore[missing-attribute]
         except UserProfile.DoesNotExist:
             row["last_seen"] = datetime.datetime.fromtimestamp(0, tz=datetime.UTC)
         row["insanity"] = compute_insanity_rating(

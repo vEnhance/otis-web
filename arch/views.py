@@ -58,7 +58,7 @@ class ProblemObjectView:
         return get_object_or_404(queryset, puid=self.kwargs["puid"])
 
 
-class HintList(VerifiedRequiredMixin, ListView[Hint]):
+class HintList(VerifiedRequiredMixin, ListView):
     context_object_name = "hint_list"
     problem: Problem
 
@@ -94,7 +94,7 @@ class HintList(VerifiedRequiredMixin, ListView[Hint]):
         return context
 
 
-class HintDetail(HintObjectView, VerifiedRequiredMixin, DetailView[Hint]):
+class HintDetail(HintObjectView, VerifiedRequiredMixin, DetailView):
     context_object_name = "hint"
     model = Hint
 
@@ -104,7 +104,7 @@ class HintDetail(HintObjectView, VerifiedRequiredMixin, DetailView[Hint]):
         return Hint.objects.all()
 
 
-class HintDetailByPK(VerifiedRequiredMixin, DetailView[Hint]):
+class HintDetailByPK(VerifiedRequiredMixin, DetailView):
     context_object_name = "hint"
     model = Hint
 
@@ -118,12 +118,12 @@ class HintUpdate(
     HintObjectView,
     VerifiedRequiredMixin,
     RevisionMixin,
-    UpdateView[Hint, HintUpdateFormWithReason],
+    UpdateView,
 ):
     context_object_name = "hint"
     model = Hint
     form_class = HintUpdateFormWithReason
-    object: ClassVar[Hint] = Hint()  # type: ignore
+    object: ClassVar[Hint] = Hint()
 
     def form_valid(self, form: HintUpdateFormWithReason) -> HttpResponse:
         assert hasattr(reversion, "set_comment")
@@ -141,13 +141,11 @@ class HintUpdate(
         return self.object.get_absolute_url()
 
 
-class HintUpdateByPK(
-    VerifiedRequiredMixin, RevisionMixin, UpdateView[Hint, HintUpdateFormWithReason]
-):
+class HintUpdateByPK(VerifiedRequiredMixin, RevisionMixin, UpdateView):
     context_object_name = "hint"
     model = Hint
     form_class = HintUpdateFormWithReason
-    object: ClassVar[Hint] = Hint()  # type: ignore
+    object: ClassVar[Hint] = Hint()
 
     def form_valid(self, form: HintUpdateFormWithReason) -> HttpResponse:
         assert hasattr(reversion, "set_comment")
@@ -169,7 +167,7 @@ class ProblemUpdate(
     ProblemObjectView,
     VerifiedRequiredMixin,
     RevisionMixin,
-    UpdateView[Problem, BaseModelForm[Problem]],
+    UpdateView,
 ):
     context_object_name = "problem"
     model = Problem
@@ -181,7 +179,7 @@ class ProblemUpdate(
         context["num_hints"] = Hint.objects.all().count()
         return context
 
-    def form_valid(self, form: BaseModelForm[Problem]) -> HttpResponse:
+    def form_valid(self, form: BaseModelForm) -> HttpResponse:
         if form.instance.hyperlink:
             logger.log(
                 ACTION_LOG_LEVEL,
@@ -194,9 +192,7 @@ class ProblemUpdate(
         return self.object.get_absolute_url()  # type: ignore
 
 
-class HintCreate(
-    VerifiedRequiredMixin, RevisionMixin, CreateView[Hint, BaseModelForm[Hint]]
-):
+class HintCreate(VerifiedRequiredMixin, RevisionMixin, CreateView):
     context_object_name = "hint"
     fields = (
         "problem",
@@ -221,7 +217,7 @@ class HintCreate(
 class HintDelete(HintObjectView, VerifiedRequiredMixin, RevisionMixin, DeleteView):
     context_object_name = "hint"
     model = Hint
-    object: ClassVar[Hint] = Hint()  # type: ignore
+    object: ClassVar[Hint] = Hint()
 
     def get_success_url(self):
         return reverse("hint-list", args=(self.object.problem.puid,))
@@ -231,7 +227,7 @@ class HintDelete(HintObjectView, VerifiedRequiredMixin, RevisionMixin, DeleteVie
 class ProblemCreate(
     VerifiedRequiredMixin,
     RevisionMixin,
-    CreateView[Problem, BaseModelForm[Problem]],
+    CreateView,
 ):
     context_object_name = "problem"
     fields = (
@@ -279,7 +275,7 @@ def view_solution(request: HttpRequest, puid: str) -> HttpResponse:
 
 class VoteCreate(
     VerifiedRequiredMixin,
-    CreateView[Vote, BaseModelForm[Vote]],
+    CreateView,
 ):
     context_object_name = "vote"
     fields = ("niceness",)
@@ -296,7 +292,7 @@ class VoteCreate(
             else None
         )
 
-    def get_form(self) -> BaseModelForm[Vote]:
+    def get_form(self) -> BaseModelForm:
         form = super().get_form()
         if self.existing_vote is not None:
             form.fields["niceness"].widget.attrs["placeholder"] = (
@@ -311,7 +307,7 @@ class VoteCreate(
         context["existing_vote"] = self.existing_vote
         return context
 
-    def form_valid(self, form: BaseModelForm[Vote]):
+    def form_valid(self, form: BaseModelForm):
         # delete existing vote
         Vote.objects.filter(user=self.request.user, problem=self.problem).delete()
         form.instance.problem = self.problem

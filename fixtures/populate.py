@@ -153,12 +153,12 @@ def parse_args() -> argparse.Namespace:
 
 # create_batch doesn't optimize, so here's
 # some hacky code to use bulk_create
-def fast_bulk_create(cls: type[Factory], size: int, **kwargs: Any) -> Any:  # type: ignore
-    return cls._meta.model.objects.bulk_create(cls.build_batch(size, **kwargs))  # type: ignore
+def fast_bulk_create(cls: type[Factory], size: int, **kwargs: Any) -> Any:
+    return cls._meta.model.objects.bulk_create(cls.build_batch(size, **kwargs))
 
 
 def bulk_create_rows(
-    cls: type[Factory],  # type: ignore
+    cls: type[Factory],
     rows: list[Any],
     *fields: str,
     **kwargs: Any,
@@ -383,7 +383,7 @@ def create_oime_fights(
             continue
         limit = proposal.time_limit_minutes * 60
         for contributor in contributors:
-            if contributor.pk == proposal.author_id:  # type: ignore[attr-defined]
+            if contributor.pk == proposal.author_id:
                 continue
             if random.random() > P_OIME_FIGHT:
                 continue
@@ -451,11 +451,11 @@ def create_oime_reactions(
     UpvoteThroughModel = OIMEProposal.upvotes.through
     RevealedThroughModel = OIMEContributor.revealed_proposals.through
 
-    fought = {(f.contributor_id, f.proposal_id) for f in fights}  # type: ignore[attr-defined]
+    fought = {(f.contributor_id, f.proposal_id) for f in fights}
     upvotes = [
         UpvoteThroughModel(
-            oimeproposal_id=fight.proposal_id,  # type: ignore[attr-defined]
-            oimecontributor_id=fight.contributor_id,  # type: ignore[attr-defined]
+            oimeproposal_id=fight.proposal_id,
+            oimecontributor_id=fight.contributor_id,
         )
         for fight in fights
         if fight.is_success and random.random() < P_OIME_UPVOTE
@@ -472,7 +472,7 @@ def create_oime_reactions(
         for contributor in contributors
         for proposal in proposals
         if not proposal.is_draft
-        and contributor.pk != proposal.author_id  # type: ignore[attr-defined]
+        and contributor.pk != proposal.author_id
         and (contributor.pk, proposal.pk) not in fought
         and random.random() < P_OIME_REVEAL
     ]

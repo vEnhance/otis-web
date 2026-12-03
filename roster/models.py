@@ -1,6 +1,6 @@
 import os
-from _pydecimal import Decimal
 from datetime import datetime, timedelta
+from decimal import Decimal
 from hashlib import pbkdf2_hmac
 from typing import TYPE_CHECKING, Any, TypedDict
 
@@ -20,7 +20,7 @@ from .country_abbrevs import COUNTRY_CHOICES
 from .us_states import US_STATE_CHOICES
 
 if TYPE_CHECKING:
-    from django.db.models.fields.related_descriptors import ManyRelatedManager
+    from django.db.models.manager import ManyToManyRelatedManager
 
 
 class StudentStanding(models.TextChoices):
@@ -196,7 +196,7 @@ class Student(models.Model):
     pk: int
     user_id: int
     invoice: "Invoice"
-    assistants: "ManyRelatedManager[Assistant, Any]"
+    assistants: "ManyToManyRelatedManager[Assistant, Any]"
 
     user = models.ForeignKey(
         User,
@@ -378,8 +378,8 @@ class Student(models.Model):
                 row["is_accepted"] = row["is_submitted"] and not row["is_current"]
                 row["is_rejected"] = False
             else:
-                row["is_accepted"] = unit.accepted  # type: ignore
-                row["is_rejected"] = unit.rejected  # type: ignore
+                row["is_accepted"] = unit.accepted
+                row["is_rejected"] = unit.rejected
             rows.append(row)
         return rows
 
@@ -467,29 +467,29 @@ class Invoice(models.Model):
     hours_taught = models.DecimalField(
         max_digits=8,
         decimal_places=2,
-        default=0,
+        default=Decimal(0),
         help_text="Number of hours taught for.",
     )
     adjustment = models.DecimalField(
         max_digits=8,
         decimal_places=2,
-        default=0,
+        default=Decimal(0),
         help_text="Adjustment to the cost, e.g. for financial aid.",
     )
     credits = models.DecimalField(
         max_digits=8,
         decimal_places=2,
-        default=0,
+        default=Decimal(0),
         help_text="Credit earned via internships",
     )
     extras = models.DecimalField(
         max_digits=8,
         decimal_places=2,
-        default=0,
+        default=Decimal(0),
         help_text="Additional payment, e.g. for T-shirts.",
     )
     total_paid = models.DecimalField(
-        max_digits=8, decimal_places=2, default=0, help_text="Amount paid."
+        max_digits=8, decimal_places=2, default=Decimal(0), help_text="Amount paid."
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -806,7 +806,7 @@ def build_student(registration: StudentRegistration) -> Student:
     )
 
     group, _ = Group.objects.get_or_create(name="Verified")
-    group.user_set.add(registration.user)  # type: ignore
+    group.user_set.add(registration.user)
 
     try:
         au: ApplyUUID = registration.applyuuid  # type: ignore

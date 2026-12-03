@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
 from django.db import models
@@ -183,7 +185,7 @@ class Job(models.Model):
         max_digits=8,
         decimal_places=2,
         help_text="How many US dollars the job is worth",
-        default=0,
+        default=Decimal(0),
     )
 
     progress = models.CharField(
@@ -246,7 +248,7 @@ class Job(models.Model):
         elif self.progress == "JOB_NEW":
             return "In progress"
         else:
-            return self.get_progress_display()  # type: ignore
+            return self.get_progress_display()
 
     @property
     def assignee_name(self) -> str:

@@ -596,9 +596,8 @@ def hanabi_handler(action: str, data: JSONData) -> JsonResponse:
     # Award bonus spades
     for replay in replays:
         if replay.game_score == max_score:
-            replay.spades_score += 1
-            if replay.turn_count == best_turn_count_with_max_score:
-                replay.spades_score += 1
+            bonus = 2 if replay.turn_count == best_turn_count_with_max_score else 1
+            replay.spades_score = replay.get_base_spades() + bonus
 
     # Create the replay objects
     HanabiReplay.objects.bulk_create(replays, batch_size=25)
@@ -698,7 +697,7 @@ def opal_pdf_upload(request: HttpRequest) -> JsonResponse:
     # request.FILES empty while the sync script saw a 200. Streaming to disk instead
     # takes the size limit out of the picture. Safe under @csrf_exempt, which stops
     # CsrfViewMiddleware from touching request.POST first.
-    request.upload_handlers = [TemporaryFileUploadHandler(request)]
+    request.upload_handlers = [TemporaryFileUploadHandler(request)]  # ty: ignore[invalid-assignment]
 
     token = get_token(request)
     if (bad_token := reject_bad_token(token, "opal_pdf_upload")) is not None:

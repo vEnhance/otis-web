@@ -106,7 +106,7 @@ class PracticeExam(models.Model):
 
     @property
     def deadline(self) -> datetime.date | None:
-        if self.is_test is True or self.was_extended:
+        if self.due_date is None or self.is_test is True or self.was_extended:
             return self.due_date
         else:
             return self.due_date + datetime.timedelta(days=-7)

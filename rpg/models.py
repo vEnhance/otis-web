@@ -20,12 +20,12 @@ GUESS_WINDOW = datetime.timedelta(hours=6)
 GUESS_CODE_MAX_LENGTH = 96
 
 
-def validate_at_most_1mb(f: File):  # type: ignore
+def validate_at_most_1mb(f: File):
     if f.size > 1024 * 1024:
         raise ValidationError("At most 1MB allowed")
 
 
-def achievement_image_file_name(instance: "Achievement", filename: str) -> str:
+def achievement_image_file_name(instance: models.Model, filename: str) -> str:
     pk = instance.pk
     ext = os.path.splitext(filename)[-1]
     if pk is None:
@@ -296,7 +296,7 @@ class BonusLevelUnlock(models.Model):
         return self.timestamp.isoformat()
 
 
-def palace_image_file_name(instance: "PalaceCarving", filename: str) -> str:
+def palace_image_file_name(instance: models.Model, filename: str) -> str:
     del instance
     return os.path.join("palace", filename)
 

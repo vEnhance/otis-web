@@ -53,10 +53,10 @@ LANDING_RECENT_COUNT = 5
 
 
 def _get_contributor(request: HttpRequest) -> OIMEContributor | None:
-    if not request.user.is_authenticated:  # type: ignore[union-attr]
+    if not request.user.is_authenticated:
         return None
     try:
-        return request.user.oime_contributor  # type: ignore[union-attr]
+        return request.user.oime_contributor  # ty: ignore[missing-attribute]
     except OIMEContributor.DoesNotExist:
         return None
 
@@ -80,7 +80,7 @@ def _deny_if_draft(
         return
     if contributor is not None and proposal.author == contributor:
         return
-    if request.user.is_staff:  # type: ignore[union-attr]
+    if request.user.is_staff:
         return
     if (
         contributor is not None
@@ -119,7 +119,7 @@ def _deny_if_frozen(
         return
     if contributor is not None and proposal.author == contributor:
         return
-    if request.user.is_staff:  # type: ignore[union-attr]
+    if request.user.is_staff:
         return
     if (
         contributor is not None
@@ -168,7 +168,7 @@ def _resolve_active_fight(request: HttpRequest) -> OIMEFight | None:
 
     Only ranked mode creates fights, so there is nothing to find for a casual browser.
     """
-    if not request.user.is_authenticated:  # type: ignore[union-attr]
+    if not request.user.is_authenticated:
         return None
     contributor = _get_contributor(request)
     if contributor is None:
@@ -236,7 +236,7 @@ def _annotate_user_status(
     """
     pks = [p.pk for p in proposals]
     fights: dict[int, OIMEFight] = {
-        f.proposal_id: f  # type: ignore[attr-defined]
+        f.proposal_id: f
         for f in OIMEFight.objects.filter(contributor=contributor, proposal__in=pks)
     }
     revealed_ids = set(
@@ -249,9 +249,9 @@ def _annotate_user_status(
     )
     for proposal in proposals:
         fight = fights.get(proposal.pk)
-        proposal.user_fight = fight  # type: ignore[attr-defined]
-        proposal.has_upvoted = proposal.pk in upvoted_ids  # type: ignore[attr-defined]
-        if proposal.author_id == contributor.pk:  # type: ignore[attr-defined]
+        proposal.user_fight = fight  # ty: ignore[missing-attribute]
+        proposal.has_upvoted = proposal.pk in upvoted_ids  # ty: ignore[missing-attribute]
+        if proposal.author_id == contributor.pk:
             status = "author"
         elif fight is not None and fight.is_complete:
             status = "completed"
@@ -266,9 +266,9 @@ def _annotate_user_status(
             status = "casual"
         else:
             status = "not_started"
-        proposal.user_list_status = status  # type: ignore[attr-defined]
-        proposal.locked = status == "not_started"  # type: ignore[attr-defined]
-        proposal.spoiled = status not in ("not_started", "casual")  # type: ignore[attr-defined]
+        proposal.user_list_status = status  # ty: ignore[missing-attribute]
+        proposal.locked = status == "not_started"  # ty: ignore[missing-attribute]
+        proposal.spoiled = status not in ("not_started", "casual")  # ty: ignore[missing-attribute]
 
 
 def _locked_q(contributor: OIMEContributor) -> Q:
@@ -400,7 +400,7 @@ def _bulk_proposal_stats(
         .select_related("contributor")
     )
     for fight in fights:
-        by_proposal[fight.proposal_id].append(fight)  # type: ignore[attr-defined]
+        by_proposal[fight.proposal_id].append(fight)
     return {p.pk: _stats_from_fights(by_proposal[p.pk]) for p in proposals}
 
 
@@ -425,7 +425,7 @@ def _stats_from_fights(fights: Sequence[OIMEFight]) -> dict[str, Any]:
     ]
 
     def _elapsed(f: OIMEFight) -> int:
-        return int((f.submitted_at - f.started_at).total_seconds())  # type: ignore[operator]
+        return int((f.submitted_at - f.started_at).total_seconds())  # ty: ignore[unsupported-operator]
 
     fastest_clean = min(first_correct, key=_elapsed) if first_correct else None
 
@@ -464,13 +464,13 @@ def oime_setup(request: HttpRequest) -> HttpResponse:
         form = OIMEContributorForm(request.POST, instance=contributor)
         if form.is_valid():
             obj = form.save(commit=False)
-            obj.user = request.user  # type: ignore[union-attr]
+            obj.user = request.user
             obj.save()
             return redirect("oime-proposal-list")
     else:
         initial = {}
         if contributor is None:
-            initial["display_name"] = request.user.get_full_name()  # type: ignore[union-attr]
+            initial["display_name"] = request.user.get_full_name()  # ty: ignore[missing-union-attribute]
         form = OIMEContributorForm(instance=contributor, initial=initial)
     return render(
         request,
@@ -705,12 +705,12 @@ def subject_browse(request: HttpRequest, subject: str) -> HttpResponse:
     for proposal in page_proposals:
         # Clicking a card's difficulty badge filters down to that difficulty, or
         # clears the filter when it is the one already being applied.
-        proposal.difficulty_params = _browse_params(  # type: ignore[attr-defined]
+        proposal.difficulty_params = _browse_params(
             sort_by_votes,
             None if proposal.difficulty == difficulty else proposal.difficulty,
             lock,
         )
-    page_obj.object_list = page_proposals
+    page_obj.object_list = page_proposals  # ty: ignore[invalid-assignment]
 
     return render(
         request,
@@ -748,14 +748,14 @@ class ContributorRequiredMixin(VerifiedRequiredMixin):
     """Send anonymous users to login and contributor-less users through onboarding."""
 
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        if not request.user.is_authenticated:  # type: ignore[union-attr]
+        if not request.user.is_authenticated:
             return redirect("account_login")
         if _get_contributor(request) is None:
             return redirect("oime-setup")
-        return super().dispatch(request, *args, **kwargs)  # type: ignore[return-value]
+        return super().dispatch(request, *args, **kwargs)
 
 
-class ProposalListView(ContributorRequiredMixin, ListView[OIMEProposal]):
+class ProposalListView(ContributorRequiredMixin, ListView):
     model = OIMEProposal
     template_name = "tubes/proposal_list.html"
     context_object_name = "proposals"
@@ -797,7 +797,7 @@ class ProposalListView(ContributorRequiredMixin, ListView[OIMEProposal]):
             "not_started": unsolved,
         }
         for proposal in proposals:
-            buckets[proposal.user_list_status].append(proposal)  # type: ignore[attr-defined]
+            buckets[proposal.user_list_status].append(proposal)
 
         context["own_proposals"] = own
         context["browse_proposals"] = browse
@@ -813,7 +813,7 @@ def _proposals_open(request: HttpRequest) -> bool:
     Publishing is accepted only while some year's proposal window is open; drafts
     can be written and edited at any time.
     """
-    if request.user.is_staff:  # type: ignore[union-attr]
+    if request.user.is_staff:
         return True
     return OIMEYear.accepting().exists()
 
@@ -838,7 +838,7 @@ def _can_edit(
     Staff always may. Authors may until the problem is selected for a contest,
     after which it is edited in the Overleaf instead.
     """
-    if request.user.is_staff:  # type: ignore[union-attr]
+    if request.user.is_staff:
         return True
     return (
         contributor is not None
@@ -847,9 +847,7 @@ def _can_edit(
     )
 
 
-class ProposalCreateView(
-    ContributorRequiredMixin, CreateView[OIMEProposal, OIMEProposalForm]
-):
+class ProposalCreateView(ContributorRequiredMixin, CreateView):
     model = OIMEProposal
     form_class = OIMEProposalForm
     template_name = "tubes/proposal_form.html"
@@ -865,6 +863,7 @@ class ProposalCreateView(
 
     def get_form(self, form_class: Any = None) -> OIMEProposalForm:
         form = super().get_form(form_class)
+        assert isinstance(form, OIMEProposalForm)
         _lock_draft_field(self.request, form)
         return form
 
@@ -883,10 +882,9 @@ class ProposalCreateView(
         return context
 
 
-class ProposalUpdateView(
-    VerifiedRequiredMixin, UpdateView[OIMEProposal, OIMEProposalForm]
-):
+class ProposalUpdateView(VerifiedRequiredMixin, UpdateView):
     model = OIMEProposal
+    object: OIMEProposal
     form_class = OIMEProposalForm
     template_name = "tubes/proposal_form.html"
 
@@ -894,6 +892,7 @@ class ProposalUpdateView(
         self, queryset: QuerySet[OIMEProposal] | None = None
     ) -> OIMEProposal:
         proposal = super().get_object(queryset)
+        assert isinstance(proposal, OIMEProposal)
         contributor = _get_contributor(self.request)
         if not _can_edit(self.request, proposal, contributor):
             if contributor is not None and proposal.author == contributor:
@@ -905,6 +904,7 @@ class ProposalUpdateView(
 
     def get_form(self, form_class: Any = None) -> OIMEProposalForm:
         form = super().get_form(form_class)
+        assert isinstance(form, OIMEProposalForm)
         _lock_draft_field(self.request, form)
         return form
 
@@ -1014,8 +1014,8 @@ def proposal_detail(request: HttpRequest, pk: int) -> HttpResponse:
     # show the testsolve stats summary here.
     stats = _proposal_stats(proposal)
 
-    is_eic: bool = request.user.is_superuser  # type: ignore[union-attr]
-    is_staff: bool = request.user.is_staff  # type: ignore[union-attr]
+    is_eic: bool = request.user.is_superuser
+    is_staff: bool = request.user.is_staff
     sel = proposal.latest_selection
     is_chosen = sel is not None and not sel.is_deferred
     shares_overleaf = sel is not None and (is_staff or sel.editor == contributor)
@@ -1362,7 +1362,7 @@ def toggle_archive(request: HttpRequest, pk: int) -> HttpResponse:
     if request.method != "POST":
         return redirect("oime-proposal-detail", pk)
     proposal = get_object_or_404(OIMEProposal, pk=pk)
-    if not request.user.is_superuser:  # type: ignore[union-attr]
+    if not request.user.is_superuser:
         raise PermissionDenied
     proposal.archive_reason = _archive_reason(request.POST.get("reason", ""))
     proposal.save(update_fields=["archive_reason"])
@@ -1430,7 +1430,7 @@ def edit_comment(request: HttpRequest, pk: int) -> HttpResponse:
     contributor = _get_contributor(request)
     if contributor is None:
         return redirect("oime-setup")
-    if comment.author != contributor and not request.user.is_staff:  # type: ignore[union-attr]
+    if comment.author != contributor and not request.user.is_staff:
         raise PermissionDenied
     # A frozen problem's discussion is frozen, so its comments are read-only too.
     if comment.proposal.is_frozen:
@@ -1440,7 +1440,7 @@ def edit_comment(request: HttpRequest, pk: int) -> HttpResponse:
         form = OIMECommentForm(request.POST, instance=comment)
         if form.is_valid():
             form.save()
-            return redirect("oime-proposal-detail", pk=comment.proposal_id)  # type: ignore[attr-defined]
+            return redirect("oime-proposal-detail", pk=comment.proposal_id)
     else:
         form = OIMECommentForm(instance=comment)
 
@@ -1479,7 +1479,7 @@ class LandingView(VerifiedRequiredMixin, TemplateView):
 
         # The contest section: the editor-in-chief gets every year, each linking
         # to its desk; everyone else gets problems they are editing or wrote.
-        if self.request.user.is_superuser:  # type: ignore[union-attr]
+        if self.request.user.is_superuser:
             # Meta.ordering is dropped on aggregate queries, so order explicitly.
             context["years"] = list(
                 OIMEYear.objects.annotate(
@@ -1499,7 +1499,7 @@ class LandingView(VerifiedRequiredMixin, TemplateView):
                 context["my_selections"] = mine
                 # Overleaf is shared with editors, not authors.
                 context["show_overleaf"] = bool(year.overleaf_url) and (
-                    self.request.user.is_staff  # type: ignore[union-attr]
+                    self.request.user.is_staff
                     or any(sel.editor == contributor for sel in mine)
                 )
 
@@ -1538,8 +1538,8 @@ def _attach_stats(proposals: Sequence[OIMEProposal]) -> None:
         .values_list("pk", "n")
     )
     for proposal in proposals:
-        proposal.stats = stats[proposal.pk]  # type: ignore[attr-defined]
-        proposal.upvote_count = upvotes.get(proposal.pk, 0)  # type: ignore[attr-defined]
+        proposal.stats = stats[proposal.pk]  # ty: ignore[missing-attribute]
+        proposal.upvote_count = upvotes.get(proposal.pk, 0)  # ty: ignore[missing-attribute]
 
 
 def _unreviewed(year: OIMEYear) -> QuerySet[OIMEProposal]:
@@ -1682,7 +1682,7 @@ def selection_action(request: HttpRequest, pk: int) -> HttpResponse:
         OIMESelection.objects.select_related("proposal", "editor"), pk=pk
     )
     contributor = _get_contributor(request)
-    is_eic: bool = request.user.is_superuser  # type: ignore[union-attr]
+    is_eic: bool = request.user.is_superuser
     is_editor = contributor is not None and selection.editor == contributor
     if not (is_eic or is_editor):
         raise PermissionDenied("You are not the editor of this problem.")
@@ -1699,7 +1699,7 @@ def selection_action(request: HttpRequest, pk: int) -> HttpResponse:
             raise PermissionDenied("That status change is not available to you.")
         selection.status = target
         selection.save(update_fields=["status", "updated_at"])
-        label = selection.get_status_display()  # type: ignore[attr-defined]
+        label = selection.get_status_display()
         messages.success(request, f"{selection.proposal.label} is now {label}.")
     elif "save" in request.POST:
         if not is_eic:
@@ -1848,7 +1848,7 @@ def _testsolving_tex(selections: Sequence[OIMESelection]) -> str:
         + r"{eventually correct}{attempts}{upvotes}"
     ]
     for p in proposals:
-        st = p.stats  # type: ignore[attr-defined]
+        st = p.stats  # ty: ignore[missing-attribute]
         fields = (
             p.label,
             _mss(st["fastest_seconds"]),
@@ -1856,7 +1856,7 @@ def _testsolving_tex(selections: Sequence[OIMESelection]) -> str:
             str(st["first_correct"]),
             str(st["correct"]),
             str(st["total"]),
-            str(p.upvote_count),  # type: ignore[attr-defined]
+            str(p.upvote_count),  # ty: ignore[missing-attribute]
         )
         lines.append(
             "\\oimetestsolving" + "".join(f"{{{f}}}" for f in fields) + f"  % {p.title}"
@@ -1912,7 +1912,7 @@ def _acknow_tex(year: OIMEYear, selections: Sequence[OIMESelection]) -> str:
     lines += [f"{_latex_text(name)}," for name in sorted(proposers, key=str.casefold)]
     lines += ["", r"\subsection*{Testsolvers}"]
     lines += [
-        f"{_latex_text(c.display_name)},  % {c.n} problems"  # type: ignore[attr-defined]
+        f"{_latex_text(c.display_name)},  % {c.n} problems"  # ty: ignore[missing-attribute]
         for c in testsolvers
     ]
     return "\n".join(lines) + "\n"
@@ -1961,9 +1961,9 @@ def year_bulk_edit(request: HttpRequest, pk: int) -> HttpResponse:
     )
     # Each row's editor dropdown would otherwise query every contributor again.
     if formset.forms:
-        choices = list(formset.forms[0].fields["editor"].choices)  # type: ignore[attr-defined]
+        choices = list(formset.forms[0].fields["editor"].choices)
         for form in formset.forms:
-            form.fields["editor"].choices = choices  # type: ignore[attr-defined]
+            form.fields["editor"].choices = choices
     if request.method == "POST" and formset.is_valid():
         formset.save()
         messages.success(request, "Changes saved.")

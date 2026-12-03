@@ -17,7 +17,7 @@ from .models import (
 
 
 @admin.register(Tube)
-class TubeAdmin(admin.ModelAdmin[Tube]):
+class TubeAdmin(admin.ModelAdmin):
     list_display = ("pk", "display_name", "status", "main_url", "accepting_signups")
     list_display_links = ("pk", "display_name")
     list_filter = ("status", "accepting_signups")
@@ -43,7 +43,7 @@ class JoinRecordAdmin(ImportExportModelAdmin):
 
 
 @admin.register(OIMEContributor)
-class OIMEContributorAdmin(admin.ModelAdmin[OIMEContributor]):
+class OIMEContributorAdmin(admin.ModelAdmin):
     ordering = ("display_name",)
     list_display = ("display_name", "user", "casual_mode")
     list_filter = ("casual_mode",)
@@ -52,7 +52,7 @@ class OIMEContributorAdmin(admin.ModelAdmin[OIMEContributor]):
 
 
 @admin.register(OIMEProposal)
-class OIMEProposalAdmin(admin.ModelAdmin[OIMEProposal]):
+class OIMEProposalAdmin(admin.ModelAdmin):
     list_display = (
         "label",
         "title",
@@ -87,7 +87,7 @@ class OIMEProposalAdmin(admin.ModelAdmin[OIMEProposal]):
 
 
 @admin.register(OIMEFight)
-class OIMEFightAdmin(admin.ModelAdmin[OIMEFight]):
+class OIMEFightAdmin(admin.ModelAdmin):
     list_display = (
         "contributor",
         "proposal",
@@ -106,7 +106,7 @@ class OIMEFightAdmin(admin.ModelAdmin[OIMEFight]):
 
 
 @admin.register(OIMEComment)
-class OIMECommentAdmin(admin.ModelAdmin[OIMEComment]):
+class OIMECommentAdmin(admin.ModelAdmin):
     list_display = ("author", "proposal", "created_at")
     search_fields = ("author__display_name", "content")
     readonly_fields = ("created_at",)
@@ -116,7 +116,7 @@ class OIMECommentAdmin(admin.ModelAdmin[OIMEComment]):
         return obj.proposal.get_absolute_url()
 
 
-class OIMESelectionInline(admin.TabularInline[OIMESelection, OIMEYear]):
+class OIMESelectionInline(admin.TabularInline):
     """Only the chosen problems: every deferred problem has a row too, and a year
     defers far more than it chooses. Deferred rows live in the selection admin."""
 
@@ -130,7 +130,7 @@ class OIMESelectionInline(admin.TabularInline[OIMESelection, OIMEYear]):
 
 
 @admin.register(OIMEYear)
-class OIMEYearAdmin(admin.ModelAdmin[OIMEYear]):
+class OIMEYearAdmin(admin.ModelAdmin):
     list_display = (
         "display_name",
         "proposals_open_at",
@@ -143,7 +143,7 @@ class OIMEYearAdmin(admin.ModelAdmin[OIMEYear]):
 
 
 @admin.register(OIMESelection)
-class OIMESelectionAdmin(admin.ModelAdmin[OIMESelection]):
+class OIMESelectionAdmin(admin.ModelAdmin):
     list_display = ("proposal", "year", "status", "editor", "updated_at")
     list_display_links = ("proposal",)
     list_filter = ("year", "status")

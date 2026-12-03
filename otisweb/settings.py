@@ -10,12 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import django_discordo
-import django_stubs_ext
 import import_export.tmp_storages
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
-
-django_stubs_ext.monkeypatch()
 
 BASE_DIR = Path(__file__).parent.parent.absolute()
 ENV_PATH = BASE_DIR / ".env"

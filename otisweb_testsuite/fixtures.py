@@ -22,7 +22,7 @@ from django.utils import timezone
 if TYPE_CHECKING:  # pragma: no cover
     from django.test.client import _MonkeyPatchedWSGIResponse  # type: ignore
 
-    MonkeyResponseType = _MonkeyPatchedWSGIResponse  # type: ignore
+    MonkeyResponseType = _MonkeyPatchedWSGIResponse
 else:
     MonkeyResponseType = Any
 
@@ -246,7 +246,7 @@ class OTISClient:
                 f"Expected redirect, got {response.status_code}\n{self.debug_short(response)}"
             )
             redirect_url = (
-                response.url  # type: ignore
+                response.url
                 if hasattr(response, "url")
                 else response.headers.get("Location", "")
             )
@@ -330,7 +330,8 @@ class OTISClient:
             self.client.force_login(obj)
             return obj
         elif hasattr(obj, "user"):
-            user = obj.user  # type: ignore
+            user = obj.user
+            assert isinstance(user, User)
             self.client.force_login(user)
             return user
         else:
@@ -367,7 +368,7 @@ class OTISClient:
         request = RequestFactory().get(url, **kwargs)
         resolver_match = resolve(url)
         view = view_class()
-        view.setup(request, *resolver_match.args, **resolver_match.kwargs)  # type: ignore
+        view.setup(request, *resolver_match.args, **resolver_match.kwargs)
         return view
 
 

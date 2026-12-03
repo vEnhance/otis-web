@@ -16,7 +16,7 @@ workflow; this file only adds what is specific to working here as an agent.
 - **Python**: 3.13+
 - **Package manager**: uv
 - **Database**: SQLite (dev), MySQL (prod)
-- **Type checking**: pyright
+- **Type checking**: ty, with `django-types` stubs
 - **Testing**: pytest with pytest-django, pytest-xdist, factory-boy, freezegun, coverage
 - **Hooks**: prek (a pre-commit reimplementation), configured in `prek.toml`
 - **Formatters/linters**: ruff (Python), djlint (templates), prettier (CSS/JS/JSON/YAML),
@@ -30,7 +30,7 @@ make runserver        # Run Django development server (runserver_plus)
 make createsuperuser  # Create an admin user
 make migrate          # Apply database migrations
 make migrations       # Create new migrations, then format them
-make check            # Django checks, template validation, missing-migration check, pyright
+make check            # Django checks, template validation, missing-migration check, ty
 make test             # Run tests with coverage
 make fmt              # Run all formatters and linters via prek
 make ci               # fmt + check + test, i.e. everything GitHub Actions runs
@@ -176,8 +176,14 @@ plain filter, check it against these:
 
 ## Type Checking Notes
 
-The codebase is heavily type-checked with pyright. Key settings in `pyproject.toml`:
+The codebase is type-checked with ty, configured under `[tool.ty]` in `pyproject.toml`:
 
-- `typeCheckingMode = "basic"`, with many individual rules raised to `"error"`
 - Migrations and test files are excluded from type checking
-- Django stubs are installed for better type inference
+- Stubs come from `django-types`, not `django-stubs`; ty reads model field types from
+  them, but not reverse relations, so declare those on the model by hand
+  (`vote_set: "RelatedManager[Vote]"`, importing from `django.db.models.manager`)
+- Class-based views and model forms are not generic in `django-types`, so write
+  `ListView`, not `ListView[Foo]`; annotate `object: Foo` on the view and narrow
+  `super().get_object()` with `assert isinstance` where the model type matters
+- Suppress with `# ty: ignore[rule]`; mypy-style `# type: ignore[code]` is not honored
+- `typings/` holds local stubs for untyped packages (currently `markdownfield`)

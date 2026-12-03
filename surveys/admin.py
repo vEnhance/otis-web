@@ -35,7 +35,7 @@ class SurveyAdmin(admin.ModelAdmin):
 
     @admin.display(description="Completions", ordering="completion_count")
     def num_completions(self, obj: Survey) -> int:
-        return obj.completion_count  # type: ignore[attr-defined]
+        return obj.completion_count  # ty: ignore[missing-attribute]
 
 
 @admin.register(SurveyCompletion)

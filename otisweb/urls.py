@@ -87,7 +87,7 @@ urlpatterns = [
     ),
     path(r"", include("bot_rickroll.urls")),
     path(r"", RedirectView.as_view(pattern_name="index"), name="top"),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)  # type: ignore
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 admin.site.site_header = "OTIS Headquarters"
 admin.site.index_title = "GM Panel"

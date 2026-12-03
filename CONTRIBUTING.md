@@ -111,11 +111,11 @@ If you're new to development, skip this section.
 I'll talk to you more about it later.
 
 The OTIS-WEB repository is heavily type-checked.
-We use `pyright` to catch type errors and other issues.
+We use `ty` to catch type errors and other issues.
 This means type annotations are usually required for function
 parameters or when initializing empty lists or dictionaries.
 
-To use `pyright`, you can run `uv run pyright .` or just `make check`.
+To use `ty`, you can run `uv run ty check` or just `make check`.
 
 If your editor supports language server protocols,
 you should be able to catch these errors inline.
