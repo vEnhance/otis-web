@@ -55,6 +55,10 @@ class HanabiContest(models.Model):
     variant_name = models.CharField(
         max_length=64, help_text="The variant being played as a string."
     )
+    variant_recipe = models.CharField(
+        max_length=128,
+        help_text="The variant's recipe on hanab.live, such as r-y-g-b-p.",
+    )
     num_players = models.PositiveSmallIntegerField(
         help_text="The number of players.",
         default=3,
@@ -99,8 +103,8 @@ class HanabiContest(models.Model):
     def create_table_url(self) -> str:
         return r"https://hanab.live/create-table?" + urlencode(
             {
-                "name": f"!seed {self.seed_name}",
-                "variantName": self.variant_name,
+                "seed": self.seed_name,
+                "variantRecipe": self.variant_recipe,
                 "timed": "true",
                 "timeBaseSeconds": "180",
                 "timePerTurnSeconds": "30",
