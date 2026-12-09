@@ -16,6 +16,7 @@ class HanabiContestFactory(DjangoModelFactory):
 
     variant_id = 0
     variant_name = "No Variant (5 Suits)"
+    variant_recipe = "r-y-g-b-p"
     start_date = Faker("past_datetime", tzinfo=datetime.UTC)
     end_date = Faker("future_datetime", tzinfo=datetime.UTC)
 

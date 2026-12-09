@@ -16,6 +16,7 @@ def test_contest():
         pk=1,
         variant_name="Duck (5 Suits)",
         variant_id=55,
+        variant_recipe="r-y-g-b-p_duck",
         start_date=datetime.datetime(2050, 2, 1, tzinfo=UTC),
         end_date=datetime.datetime(2050, 2, 14, tzinfo=UTC),
     )
@@ -26,8 +27,8 @@ def test_contest():
     with freeze_time("2050-02-15", tz_offset=0):
         assert contest.has_ended
     assert contest.create_table_url == (
-        r"https://hanab.live/create-table?name=%21seed+otis1"
-        r"&variantName=Duck+%285+Suits%29"
+        r"https://hanab.live/create-table?seed=otis1"
+        r"&variantRecipe=r-y-g-b-p_duck"
         r"&timed=true&timeBaseSeconds=180&timePerTurnSeconds=30"
     )
     assert contest.hanab_stats_page_url == "https://hanab.live/seed/p3v55sotis1"
