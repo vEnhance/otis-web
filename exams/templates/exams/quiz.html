@@ -11,10 +11,14 @@
       {% if quiz.was_extended %}
         <p>
           Submit on or before end-of-day {% timestamp quiz.deadline "date" %}
+          (<a href="https://w.wiki/44TC">AoE</a>)
           (deadline was extended).
         </p>
       {% else %}
-        <p>Submit on or before end-of-day {% timestamp quiz.deadline "date" %}.</p>
+        <p>
+          Submit on or before end-of-day {% timestamp quiz.deadline "date" %}
+          (<a href="https://w.wiki/44TC">AoE</a>).
+        </p>
       {% endif %}
     {% endif %}
   </p>
