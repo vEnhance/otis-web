@@ -10,7 +10,7 @@ from django.forms.forms import BaseForm
 
 from core.models import EMAIL_PREFERENCE_FIELDS, Semester, Unit
 from dashboard.models import PSet
-from otisweb.utils import validate_upload_size
+from otisweb.utils import UPLOAD_SIZE_ATTRS, validate_upload_size
 from roster.models import Student, StudentRegistration, UnitPetition
 from roster.us_states import US_STATE_CHOICES
 
@@ -248,6 +248,9 @@ class DecisionForm(forms.ModelForm):
             "passcode",
             "parent_email",
         ) + EMAIL_PREFERENCE_FIELDS
+        widgets: ClassVar[dict[str, forms.Widget]] = {
+            "agreement_form": forms.ClearableFileInput(attrs=UPLOAD_SIZE_ATTRS)
+        }
 
     def clean_agreement_form(self) -> File:
         agreement_form = self.cleaned_data["agreement_form"]

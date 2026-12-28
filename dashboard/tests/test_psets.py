@@ -12,7 +12,7 @@ from core.models import Unit
 from dashboard.factories import PSetFactory
 from dashboard.models import PSet
 from dashboard.utils import get_units_to_submit, get_units_to_unlock
-from otisweb.utils import MAX_UPLOAD_MB
+from otisweb.utils import MAX_UPLOAD_BYTES
 from roster.factories import AssistantFactory, InvoiceFactory, StudentFactory
 from roster.models import Student, StudentStanding
 
@@ -196,7 +196,7 @@ def test_resubmit_accepts_file_over_memory_limit(otis, pending_pset, settings) -
 
 @pytest.fixture
 def oversized_pdf() -> SimpleUploadedFile:
-    return SimpleUploadedFile("huge.pdf", bytes(MAX_UPLOAD_MB * 1024 * 1024 + 1))
+    return SimpleUploadedFile("huge.pdf", bytes(MAX_UPLOAD_BYTES + 1))
 
 
 @pytest.mark.django_db

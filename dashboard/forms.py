@@ -6,7 +6,7 @@ from django.forms.models import ModelChoiceField
 
 from core.models import Unit
 from dashboard.models import PSet
-from otisweb.utils import MAX_UPLOAD_MB, validate_upload_size
+from otisweb.utils import MAX_UPLOAD_MB, UPLOAD_SIZE_ATTRS, validate_upload_size
 
 pset_file_validator = FileExtensionValidator(
     allowed_extensions=["pdf", "txt", "tex", "png", "jpg"]
@@ -16,6 +16,7 @@ pset_file_validator = FileExtensionValidator(
 class PSetSubmitForm(forms.ModelForm):
     content = forms.FileField(
         help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB (please compress large scans)",
+        widget=forms.ClearableFileInput(attrs=UPLOAD_SIZE_ATTRS),
         validators=[
             pset_file_validator,
             validate_upload_size,
@@ -42,6 +43,7 @@ class PSetSubmitForm(forms.ModelForm):
 class PSetResubmitForm(forms.ModelForm):
     content = forms.FileField(
         help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB (please compress large scans)",
+        widget=forms.ClearableFileInput(attrs=UPLOAD_SIZE_ATTRS),
         validators=[
             pset_file_validator,
             validate_upload_size,
