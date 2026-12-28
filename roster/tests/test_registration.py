@@ -13,7 +13,7 @@ from freezegun.api import freeze_time
 
 from core.factories import SemesterFactory, UserFactory
 from core.models import Semester, UserProfile
-from otisweb.utils import MAX_UPLOAD_MB
+from otisweb.utils import MAX_UPLOAD_BYTES
 from roster.admin import ApplyUUIDIEResource
 from roster.factories import (
     ApplyUUIDFactory,
@@ -105,9 +105,7 @@ def test_register_prefills_from_old_registration(otis, alice, container) -> None
 
 @pytest.mark.django_db
 def test_register_rejects_oversized_agreement(otis, alice, container) -> None:
-    agreement = SimpleUploadedFile(
-        "agreement.pdf", bytes(MAX_UPLOAD_MB * 1024 * 1024 + 1)
-    )
+    agreement = SimpleUploadedFile("agreement.pdf", bytes(MAX_UPLOAD_BYTES + 1))
     resp = otis.post_20x(
         "register", data=registration_data(uuid4(), agreement_form=agreement)
     )
