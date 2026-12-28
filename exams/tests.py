@@ -1,4 +1,5 @@
 import datetime
+import zoneinfo
 
 import pytest
 from django.contrib.admin.sites import AdminSite
@@ -7,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.http.request import HttpRequest
 from django.test.client import RequestFactory
 from django.test.utils import override_settings
+from django.utils import timezone
 from freezegun import freeze_time
 
 from core.factories import SemesterFactory, UserFactory
@@ -77,6 +79,27 @@ def test_huge_exponents():
 @pytest.mark.django_db
 def test_quiz_deadline_without_due_date():
     assert QuizFactory.create(due_date=None).deadline is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("viewer", ["Asia/Manila", "America/Los_Angeles"])
+def test_quiz_dates_ignore_active_timezone(viewer):
+    quiz = QuizFactory.create(
+        start_date=datetime.date(2021, 7, 1), due_date=datetime.date(2021, 7, 31)
+    )
+    with timezone.override(zoneinfo.ZoneInfo(viewer)):
+        with freeze_time("2021-06-30T09:59:59Z"):
+            assert not quiz.started
+        with freeze_time("2021-06-30T10:00:00Z"):
+            assert quiz.started
+        with freeze_time("2021-07-22T11:59:59Z"):
+            assert not quiz.was_extended
+        with freeze_time("2021-07-22T12:00:00Z"):
+            assert quiz.was_extended
+        with freeze_time("2021-08-01T11:59:59Z"):
+            assert not quiz.overdue
+        with freeze_time("2021-08-01T12:00:00Z"):
+            assert quiz.overdue
 
 
 @pytest.mark.django_db
