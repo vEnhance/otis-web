@@ -269,7 +269,6 @@ SECRET_KEY = env_secret("DJANGO_SECRET_KEY", "evan_chen_is_really_cool")
 
 TESTING_NEEDS_MOCK_MEDIA = False  # true only for a few tests
 
-FILE_UPLOAD_HANDLERS = ("django.core.files.uploadhandler.MemoryFileUploadHandler",)
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10485760  # 10MB
 
 # Custom Evan keys

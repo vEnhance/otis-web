@@ -4,6 +4,7 @@ from io import StringIO
 from typing import Any
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from freezegun import freeze_time
 
 from core.factories import SemesterFactory, UnitFactory
@@ -169,6 +170,27 @@ def test_resubmit_pending_pset_replaces_file(otis, pending_pset) -> None:
     assert os.path.basename(pending_pset.upload.content.name) == "content2.txt"
     assert not pending_pset.accepted
     assert not pending_pset.resubmitted
+
+
+@pytest.mark.django_db
+def test_resubmit_accepts_file_over_memory_limit(otis, pending_pset, settings) -> None:
+    settings.FILE_UPLOAD_MAX_MEMORY_SIZE = 1024
+    content = b"x" * 5000
+    otis.login(pending_pset.student)
+
+    otis.post_20x(
+        "resubmit-pset",
+        pending_pset.pk,
+        data=pset_data(
+            pending_pset.unit,
+            content=SimpleUploadedFile("scan.pdf", content),
+            next_unit_to_unlock=pending_pset.next_unit_to_unlock.pk,
+        ),
+        follow=True,
+    )
+    pending_pset.refresh_from_db()
+    with pending_pset.upload.content.open() as f:
+        assert f.read() == content
 
 
 @pytest.mark.django_db

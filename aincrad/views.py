@@ -10,7 +10,6 @@ from typing import Any, Literal, TypedDict
 from allauth.socialaccount.models import SocialAccount
 from anyascii import anyascii
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
-from django.core.files.uploadhandler import TemporaryFileUploadHandler
 from django.db.models.aggregates import Sum
 from django.db.models.query import QuerySet, prefetch_related_objects
 from django.db.models.query_utils import Q
@@ -689,15 +688,6 @@ def opal_pdf_upload(request: HttpRequest) -> JsonResponse:
     """
     if request.method != "POST":
         raise PermissionDenied("Must use POST")
-
-    # Swap the upload handler before anything reads request.POST, which is what
-    # populates request.FILES. The project configures memory-only uploads capped at
-    # FILE_UPLOAD_MAX_MEMORY_SIZE, and that handler measures the whole request body:
-    # a PDF over the cap would be discarded with no error at all, leaving
-    # request.FILES empty while the sync script saw a 200. Streaming to disk instead
-    # takes the size limit out of the picture. Safe under @csrf_exempt, which stops
-    # CsrfViewMiddleware from touching request.POST first.
-    request.upload_handlers = [TemporaryFileUploadHandler(request)]  # ty: ignore[invalid-assignment]
 
     token = get_token(request)
     if (bad_token := reject_bad_token(token, "opal_pdf_upload")) is not None:
