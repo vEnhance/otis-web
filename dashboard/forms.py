@@ -15,7 +15,7 @@ pset_file_validator = FileExtensionValidator(
 
 class PSetSubmitForm(forms.ModelForm):
     content = forms.FileField(
-        help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB",
+        help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB (please compress large scans)",
         validators=[
             pset_file_validator,
             validate_upload_size,
@@ -41,7 +41,7 @@ class PSetSubmitForm(forms.ModelForm):
 
 class PSetResubmitForm(forms.ModelForm):
     content = forms.FileField(
-        help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB",
+        help_text=f"The file itself, at most {MAX_UPLOAD_MB} MB (please compress large scans)",
         validators=[
             pset_file_validator,
             validate_upload_size,

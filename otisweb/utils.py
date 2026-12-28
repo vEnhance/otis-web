@@ -9,7 +9,7 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-MAX_UPLOAD_MB = 20
+MAX_UPLOAD_MB = 10
 
 
 def validate_upload_size(f: File) -> None:
