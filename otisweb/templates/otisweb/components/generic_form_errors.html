@@ -11,10 +11,7 @@
       {% if err == "content" and "This field is required." in val %}
         <strong>File upload</strong>
         <ul>
-          <li>
-            There was an error with your file upload.
-            Please make sure that you file submission and is no larger than 10 MB.
-          </li>
+          <li>No file was received. Please attach one and submit again.</li>
         </ul>
       {% else %}
         <strong>{{ err|title }}</strong> {{ val }}
