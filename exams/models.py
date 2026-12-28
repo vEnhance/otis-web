@@ -10,6 +10,9 @@ from django.utils import timezone
 from exams.calculator import expr_compute
 from roster.models import Student
 
+EARLIEST_TIMEZONE = datetime.timezone(datetime.timedelta(hours=14))
+ANYWHERE_ON_EARTH = datetime.timezone(datetime.timedelta(hours=-12))
+
 
 def expr_validator(value: str):
     try:
@@ -102,7 +105,9 @@ class PracticeExam(models.Model):
 
     @property
     def overdue(self) -> bool:
-        return (self.due_date is not None) and (self.due_date < timezone.localdate())
+        return self.due_date is not None and self.due_date < timezone.localdate(
+            timezone=ANYWHERE_ON_EARTH
+        )
 
     @property
     def deadline(self) -> datetime.date | None:
@@ -116,14 +121,15 @@ class PracticeExam(models.Model):
         return (
             self.due_date is not None
             and self.is_test is False
-            and timezone.localdate() >= self.due_date + datetime.timedelta(days=-9)
+            and timezone.localdate(timezone=ANYWHERE_ON_EARTH)
+            >= self.due_date + datetime.timedelta(days=-9)
         )
 
     @property
     def started(self) -> bool:
         if self.start_date is None:
             return True
-        return self.start_date <= timezone.localdate()
+        return self.start_date <= timezone.localdate(timezone=EARLIEST_TIMEZONE)
 
     @property
     def current(self) -> bool:
