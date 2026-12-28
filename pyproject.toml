@@ -9,7 +9,7 @@ requires-python = ">=3.13, <4.0"
 
 dependencies = [
   "Django>=6.0.10,<6.1.0",
-  "Unidecode>=1.4.0",
+  "anyascii>=0.3.3",
   "crispy-bootstrap5>=2026.9",
   "django-allauth[socialaccount]>=65.21.1",
   "django-bootstrap5>=26.4",

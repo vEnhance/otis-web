@@ -8,6 +8,7 @@ from json.decoder import JSONDecodeError
 from typing import Any, Literal, TypedDict
 
 from allauth.socialaccount.models import SocialAccount
+from anyascii import anyascii
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.core.files.uploadhandler import TemporaryFileUploadHandler
 from django.db.models.aggregates import Sum
@@ -19,7 +20,6 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from sql_util.aggregates import SubqueryCount
-from unidecode import unidecode
 
 from aincrad.auth import get_token, reject_bad_token
 from arch.models import Hint, Problem
@@ -470,7 +470,7 @@ def invoice_handler(action: str, data: JSONData) -> JsonResponse:
     def sanitize(s: str, last: bool = False) -> str:
         return "".join(
             c
-            for c in unidecode(s).lower().split(" ")[-1 if last else 0]
+            for c in anyascii(s).lower().split(" ")[-1 if last else 0]
             if c in string.ascii_lowercase
         )
 
