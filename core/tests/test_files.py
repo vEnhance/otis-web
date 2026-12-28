@@ -58,8 +58,7 @@ def test_watermark_text_transliteration():
     assert "dpetrovic" in text
     assert text.isascii()
 
-    # A name unidecode can't turn into anything meaningful is omitted rather
-    # than left to render as tofu boxes; username/email still identify them.
+    # Emoji must not reach the stamp font, which would render them as tofu boxes.
     emoji = UserFactory.create(
         first_name="\U0001f389\U0001f389\U0001f389", last_name="", username="emoji_user"
     )
