@@ -4,11 +4,13 @@ from typing import Any, ClassVar
 
 from django import forms
 from django.contrib.auth.models import User
+from django.core.files import File
 from django.db.models.query_utils import Q
 from django.forms.forms import BaseForm
 
 from core.models import EMAIL_PREFERENCE_FIELDS, Semester, Unit
 from dashboard.models import PSet
+from otisweb.utils import validate_upload_size
 from roster.models import Student, StudentRegistration, UnitPetition
 from roster.us_states import US_STATE_CHOICES
 
@@ -246,6 +248,11 @@ class DecisionForm(forms.ModelForm):
             "passcode",
             "parent_email",
         ) + EMAIL_PREFERENCE_FIELDS
+
+    def clean_agreement_form(self) -> File:
+        agreement_form = self.cleaned_data["agreement_form"]
+        validate_upload_size(agreement_form)
+        return agreement_form
 
 
 class BackfillUSStateForm(forms.Form):

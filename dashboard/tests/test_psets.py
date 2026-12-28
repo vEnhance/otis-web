@@ -12,6 +12,7 @@ from core.models import Unit
 from dashboard.factories import PSetFactory
 from dashboard.models import PSet
 from dashboard.utils import get_units_to_submit, get_units_to_unlock
+from otisweb.utils import MAX_UPLOAD_MB
 from roster.factories import AssistantFactory, InvoiceFactory, StudentFactory
 from roster.models import Student, StudentStanding
 
@@ -191,6 +192,48 @@ def test_resubmit_accepts_file_over_memory_limit(otis, pending_pset, settings) -
     pending_pset.refresh_from_db()
     with pending_pset.upload.content.open() as f:
         assert f.read() == content
+
+
+@pytest.fixture
+def oversized_pdf() -> SimpleUploadedFile:
+    return SimpleUploadedFile("huge.pdf", bytes(MAX_UPLOAD_MB * 1024 * 1024 + 1))
+
+
+@pytest.mark.django_db
+def test_resubmit_rejects_oversized_file(otis, pending_pset, oversized_pdf) -> None:
+    old_upload = pending_pset.upload
+    otis.login(pending_pset.student)
+
+    resp = otis.post_20x(
+        "resubmit-pset",
+        pending_pset.pk,
+        data=pset_data(
+            pending_pset.unit,
+            feedback="good day",
+            content=oversized_pdf,
+            next_unit_to_unlock=pending_pset.next_unit_to_unlock.pk,
+        ),
+    )
+    assert set(resp.context["form"].errors) == {"content"}
+    pending_pset.refresh_from_db()
+    assert pending_pset.upload == old_upload
+    assert pending_pset.feedback == "hello"
+
+
+@pytest.mark.django_db
+def test_submit_rejects_oversized_file(otis, alice_with_units, oversized_pdf) -> None:
+    alice, units = alice_with_units
+    otis.login(alice)
+
+    resp = otis.post_20x(
+        "submit-pset",
+        alice.pk,
+        data=pset_data(
+            units[0], content=oversized_pdf, next_unit_to_unlock=units[1].pk
+        ),
+    )
+    assert set(resp.context["form"].errors) == {"content"}
+    assert not PSet.objects.exists()
 
 
 @pytest.mark.django_db

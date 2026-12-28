@@ -8,10 +8,12 @@ import pytest
 import tablib
 from django.contrib.auth.models import Group, User
 from django.contrib.messages import constants as message_levels
+from django.core.files.uploadedfile import SimpleUploadedFile
 from freezegun.api import freeze_time
 
 from core.factories import SemesterFactory, UserFactory
 from core.models import Semester, UserProfile
+from otisweb.utils import MAX_UPLOAD_MB
 from roster.admin import ApplyUUIDIEResource
 from roster.factories import (
     ApplyUUIDFactory,
@@ -99,6 +101,18 @@ def test_register_prefills_from_old_registration(otis, alice, container) -> None
     resp = otis.get_20x("register")
     otis.assert_no_messages(resp)
     assert resp.context["form"].initial["parent_email"] == "mom@example.com"
+
+
+@pytest.mark.django_db
+def test_register_rejects_oversized_agreement(otis, alice, container) -> None:
+    agreement = SimpleUploadedFile(
+        "agreement.pdf", bytes(MAX_UPLOAD_MB * 1024 * 1024 + 1)
+    )
+    resp = otis.post_20x(
+        "register", data=registration_data(uuid4(), agreement_form=agreement)
+    )
+    assert set(resp.context["form"].errors) == {"agreement_form"}
+    assert not StudentRegistration.objects.exists()
 
 
 @pytest.mark.django_db
