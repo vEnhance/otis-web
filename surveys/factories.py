@@ -5,6 +5,7 @@ from factory.django import DjangoModelFactory
 from factory.faker import Faker
 
 from core.factories import SemesterFactory
+from otisweb_testsuite import UniqueFaker
 from roster.factories import AssistantFactory, StudentFactory
 
 from .models import GMFeedback, InstructorComment, Survey, SurveyCompletion
@@ -16,6 +17,7 @@ class SurveyFactory(DjangoModelFactory):
 
     semester = SubFactory(SemesterFactory)
     name = Faker("catch_phrase")
+    slug = UniqueFaker("slug")
     opens_at = Faker("past_datetime", tzinfo=datetime.UTC)
     closes_at = Faker("future_datetime", tzinfo=datetime.UTC)
     essay_prompt = Faker("sentence")

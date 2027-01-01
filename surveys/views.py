@@ -117,10 +117,12 @@ def survey_list(request: AuthHttpRequest) -> HttpResponse:
 
 @admin_required
 @require_POST
-def survey_grant_achievements(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
+def survey_grant_achievements(
+    request: AuthHttpRequest, survey_slug: str
+) -> HttpResponse:
     """Unlocks a closed survey's achievement for everyone who completed it."""
     survey = get_object_or_404(
-        Survey.objects.select_related("achievement"), pk=survey_pk
+        Survey.objects.select_related("achievement"), slug=survey_slug
     )
     if survey.achievement is None:
         messages.error(request, "This survey has no achievement to grant.")
@@ -168,7 +170,7 @@ def _render_detail(
             # Anonymous, so we can't link it, but can say what to search history for.
             placeholder = uuid.UUID(int=0)
             context["private_link_prefix"] = request.build_absolute_uri(
-                reverse("survey-gm-feedback", args=[survey.pk, placeholder])
+                reverse("survey-gm-feedback", args=[survey.slug, placeholder])
             ).removesuffix(f"{placeholder}/")
         context["instructor_comments"] = (
             InstructorComment.objects.filter(survey=survey, student=student)
@@ -181,8 +183,10 @@ def _render_detail(
 
 
 @verified_required
-def survey_detail(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
-    survey = get_object_or_404(Survey.objects.select_related("semester"), pk=survey_pk)
+def survey_detail(request: AuthHttpRequest, survey_slug: str) -> HttpResponse:
+    survey = get_object_or_404(
+        Survey.objects.select_related("semester"), slug=survey_slug
+    )
     student = _get_student(request, survey)
     if student is None and not _can_preview(request.user, survey):
         raise PermissionDenied("You aren't a student in this semester.")
@@ -190,16 +194,18 @@ def survey_detail(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
 
 
 @verified_required
-def survey_submit(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
-    survey = get_object_or_404(Survey.objects.select_related("semester"), pk=survey_pk)
+def survey_submit(request: AuthHttpRequest, survey_slug: str) -> HttpResponse:
+    survey = get_object_or_404(
+        Survey.objects.select_related("semester"), slug=survey_slug
+    )
     if request.method != "POST":
-        return redirect("survey-detail", survey.pk)
+        return redirect("survey-detail", survey.slug)
     student = _get_student(request, survey)
     if student is None:
         raise PermissionDenied("You aren't a student in this semester.")
     if not survey.is_open:
         messages.error(request, "This survey isn't accepting responses.")
-        return redirect("survey-detail", survey.pk)
+        return redirect("survey-detail", survey.slug)
 
     form = SurveyForm(request.POST, survey=survey, student=student)
     if not form.is_valid():
@@ -214,7 +220,7 @@ def survey_submit(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
                 SurveyCompletion.objects.create(survey=survey, student=student)
         except IntegrityError:
             messages.error(request, "You already submitted this survey.")
-            return redirect("survey-detail", survey.pk)
+            return redirect("survey-detail", survey.slug)
         gm_feedback = GMFeedback.objects.create(
             survey=survey,
             student=student if data["identity"] == SIGNED else None,
@@ -236,21 +242,23 @@ def survey_submit(request: AuthHttpRequest, survey_pk: int) -> HttpResponse:
 
     if gm_feedback.token is not None:
         # The only way back to anonymous feedback is its private link.
-        return redirect("survey-gm-feedback", survey.pk, gm_feedback.token)
-    return redirect("survey-detail", survey.pk)
+        return redirect("survey-gm-feedback", survey.slug, gm_feedback.token)
+    return redirect("survey-detail", survey.slug)
 
 
 @verified_required
 def gm_feedback_detail(
-    request: AuthHttpRequest, survey_pk: int, token: uuid.UUID
+    request: AuthHttpRequest, survey_slug: str, token: uuid.UUID
 ) -> HttpResponse:
     # The token is the credential: there's no ownership check, since anonymous
     # feedback has no owner to check against.
     gm_feedback = get_object_or_404(
         GMFeedback.objects.select_related("survey__semester"),
-        survey=survey_pk,
         token=token,
     )
+    # Students save this link, so it has to outlive a change of the survey's slug.
+    if gm_feedback.survey.slug != survey_slug:
+        return redirect("survey-gm-feedback", gm_feedback.survey.slug, token)
     return render(
         request,
         "surveys/gm_feedback_detail.html",
@@ -269,7 +277,7 @@ def _inbox_params(status: str, page: int = 1) -> str:
 
 
 def _inbox_return_url(
-    request: HttpRequest, url_name: str, survey_pk: int, status_filters: StatusFilters
+    request: HttpRequest, url_name: str, survey_slug: str, status_filters: StatusFilters
 ) -> str:
     """Where a button in an inbox should land: the same filter and page.
 
@@ -284,7 +292,7 @@ def _inbox_return_url(
     except ValueError:
         page = 1
     params = _inbox_params(status, page)
-    url = reverse(url_name, args=[survey_pk])
+    url = reverse(url_name, args=[survey_slug])
     return f"{url}?{params}" if params else url
 
 
@@ -306,7 +314,7 @@ class _Inbox[M: models.Model](ListView):
     def setup(self, request: HttpRequest, *args: Any, **kwargs: Any):
         super().setup(request, *args, **kwargs)
         self.survey = get_object_or_404(
-            Survey.objects.select_related("semester"), pk=self.kwargs["survey_pk"]
+            Survey.objects.select_related("semester"), slug=self.kwargs["survey_slug"]
         )
         status = request.GET.get("status", "")
         self.status = status if status in self.status_filters else DEFAULT_STATUS
@@ -334,7 +342,7 @@ class _Inbox[M: models.Model](ListView):
             for value, (label, _) in self.status_filters.items()
         ]
         context["inbox_params"] = _inbox_params(self.status)
-        context["inbox_url"] = reverse(self.url_name, args=[self.survey.pk])
+        context["inbox_url"] = reverse(self.url_name, args=[self.survey.slug])
         return context
 
 
@@ -375,10 +383,10 @@ class InstructorCommentInbox(StaffRequiredMixin, _Inbox[InstructorComment]):
 @admin_required
 @require_POST
 def gm_feedback_respond(
-    request: AuthHttpRequest, survey_pk: int, feedback_pk: int
+    request: AuthHttpRequest, survey_slug: str, feedback_pk: int
 ) -> HttpResponse:
     """Marks GM feedback read or unread, or replies to it, which also marks it read."""
-    feedback = get_object_or_404(GMFeedback, survey=survey_pk, pk=feedback_pk)
+    feedback = get_object_or_404(GMFeedback, survey__slug=survey_slug, pk=feedback_pk)
     action = request.POST.get("action")
     if action == "reply":
         if feedback.student is None and feedback.token is None:
@@ -396,19 +404,21 @@ def gm_feedback_respond(
     else:
         messages.error(request, "Unknown action.")
     return redirect(
-        _inbox_return_url(request, "survey-gm-feedback-inbox", survey_pk, REPLY_FILTERS)
+        _inbox_return_url(
+            request, "survey-gm-feedback-inbox", survey_slug, REPLY_FILTERS
+        )
     )
 
 
 @staff_required
 @require_POST
 def instructor_comment_mark(
-    request: AuthHttpRequest, survey_pk: int, comment_pk: int
+    request: AuthHttpRequest, survey_slug: str, comment_pk: int
 ) -> HttpResponse:
     """Marks a comment read or unread; only its own instructor can."""
     comment = get_object_or_404(
         InstructorComment,
-        survey=survey_pk,
+        survey__slug=survey_slug,
         pk=comment_pk,
         assistant__user=request.user,
     )
@@ -420,6 +430,6 @@ def instructor_comment_mark(
         messages.error(request, "Unknown action.")
     return redirect(
         _inbox_return_url(
-            request, "survey-instructor-comment-inbox", survey_pk, READ_FILTERS
+            request, "survey-instructor-comment-inbox", survey_slug, READ_FILTERS
         )
     )

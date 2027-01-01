@@ -26,7 +26,7 @@
         <div class="card-body">{{ comment.comments|linebreaks }}</div>
         <div class="card-footer">
           <form method="post"
-                action="{% url "survey-instructor-comment-mark" survey.pk comment.pk %}">
+                action="{% url "survey-instructor-comment-mark" survey.slug comment.pk %}">
             {% include "surveys/components/inbox_back.html" %}
             {% if comment.is_read %}
               <button type="submit"

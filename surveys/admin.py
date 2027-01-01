@@ -13,6 +13,7 @@ class SurveyAdmin(admin.ModelAdmin):
     list_display = (
         "pk",
         "name",
+        "slug",
         "semester",
         "opens_at",
         "closes_at",
@@ -22,7 +23,7 @@ class SurveyAdmin(admin.ModelAdmin):
     )
     list_display_links = ("pk", "name")
     list_filter = ("semester",)
-    search_fields = ("name",)
+    search_fields = ("name", "slug")
     autocomplete_fields = ("achievement",)
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[Survey]:

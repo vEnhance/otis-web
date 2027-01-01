@@ -23,7 +23,7 @@
         <li>Deadline: {% timestamp row.survey.closes_at "time" %}</li>
         {% if request.user.is_superuser or row.is_instructor %}
           <li>
-            <a href="{% url "survey-detail" row.survey.pk %}"
+            <a href="{% url "survey-detail" row.survey.slug %}"
                data-testid="survey-preview-{{ row.survey.pk }}">Preview survey (as staff)</a>
           </li>
         {% endif %}
@@ -43,7 +43,7 @@
       {% if row.is_student and row.completed %}
         {% if row.gm_feedback %}
           <p data-testid="survey-response-{{ row.survey.pk }}">
-            <a href="{% url "survey-detail" row.survey.pk %}">View your response</a>
+            <a href="{% url "survey-detail" row.survey.slug %}">View your response</a>
             {% if row.gm_feedback.is_read %}
               <span class="badge rounded-pill text-bg-light border"
                     title="Evan has read your feedback"
@@ -55,7 +55,7 @@
         {% else %}
           <p data-testid="survey-anonymous-{{ row.survey.pk }}">
             You have already
-            <a href="{% url "survey-detail" row.survey.pk %}">completed the survey</a>,
+            <a href="{% url "survey-detail" row.survey.slug %}">completed the survey</a>,
             anonymously.
           </p>
         {% endif %}
@@ -63,19 +63,19 @@
       <div class="d-flex flex-wrap gap-2">
         {% if row.is_student and not row.completed and row.status == "open" %}
           <a class="btn btn-primary"
-             href="{% url "survey-detail" row.survey.pk %}"
+             href="{% url "survey-detail" row.survey.slug %}"
              data-testid="survey-open-{{ row.survey.pk }}">Take survey</a>
         {% endif %}
         {% if row.gm_feedback.reply %}
           <a class="btn btn-primary"
-             href="{% url "survey-detail" row.survey.pk %}"
+             href="{% url "survey-detail" row.survey.slug %}"
              data-testid="survey-reply-{{ row.survey.pk }}">
             <span class="emoji-text">💬</span> Read Evan's reply
           </a>
         {% endif %}
         {% if request.user.is_superuser %}
           <a class="btn btn-info"
-             href="{% url "survey-gm-feedback-inbox" row.survey.pk %}"
+             href="{% url "survey-gm-feedback-inbox" row.survey.slug %}"
              data-testid="survey-inbox-{{ row.survey.pk }}">
             Responses
             {% if row.survey.num_unread_feedback %}<span class="badge bg-danger">{{ row.survey.num_unread_feedback }}</span>{% endif %}
@@ -83,7 +83,7 @@
         {% endif %}
         {% if request.user.is_superuser and row.can_award %}
           <form method="post"
-                action="{% url "survey-grant-achievements" row.survey.pk %}">
+                action="{% url "survey-grant-achievements" row.survey.slug %}">
             {% csrf_token %}
             <button type="submit"
                     class="btn btn-warning"
@@ -95,7 +95,7 @@
         {% if row.is_instructor and not row.is_student %}
           {% if not request.user.is_superuser or row.survey.num_comments %}
             <a class="btn btn-info"
-               href="{% url "survey-instructor-comment-inbox" row.survey.pk %}"
+               href="{% url "survey-instructor-comment-inbox" row.survey.slug %}"
                data-testid="survey-comments-{{ row.survey.pk }}">
               {% if request.user.is_superuser %}
                 Comments to you

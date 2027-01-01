@@ -719,6 +719,7 @@ def create_survey(semester: Semester, students: list[Student]):
     survey = SurveyFactory.create(
         semester=semester,
         name="Survey 1",
+        slug=f"survey-1-{semester.end_year}",
         opens_at=opens_at,
         closes_at=opens_at + timedelta(days=21),
         achievement=achievement,
