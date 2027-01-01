@@ -58,7 +58,7 @@
     {% endfor %}
   {% elif form %}
     <div class="survey-form">
-      <form action="{% url "survey-submit" survey.pk %}"
+      <form action="{% url "survey-submit" survey.slug %}"
             method="post"
             class="form">
         {% csrf_token %}

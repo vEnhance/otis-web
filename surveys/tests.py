@@ -51,9 +51,9 @@ def test_submit_signed(otis):
     otis.login(alice)
 
     otis.post_redirects(
-        otis.url("survey-detail", survey.pk),
+        otis.url("survey-detail", survey.slug),
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(
             anything_else="Hi Evan",
             **{instructor_field_name(assistant): "Thanks!"},
@@ -74,7 +74,7 @@ def test_submit_signed(otis):
     # The achievement waits for the survey to close; see Survey.grant_achievements.
     assert not AchievementUnlock.objects.filter(achievement=achievement).exists()
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert resp.context["gm_feedback"] == feedback
     assert list(resp.context["instructor_comments"]) == [comment]
     assert "form" not in resp.context
@@ -89,9 +89,9 @@ def test_submit_anonymous(otis):
     otis.login(alice)
 
     otis.post_redirects(
-        otis.url("survey-detail", survey.pk),
+        otis.url("survey-detail", survey.slug),
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(
             identity="anonymous",
             **{instructor_field_name(assistant): "Thanks!"},
@@ -104,7 +104,7 @@ def test_submit_anonymous(otis):
     assert feedback.token is None
     assert InstructorComment.objects.get(survey=survey).student is None
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert resp.context["gm_feedback"] is None
     assert not resp.context["instructor_comments"]
     otis.assert_testid(resp, "survey-anonymous-response")
@@ -117,14 +117,14 @@ def test_submit_to_several_instructors(otis):
     survey = SurveyFactory.create(semester=alice.semester)
     otis.login(alice)
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     fields = resp.context["form"].fields
     for assistant in (first, second, third):
         assert instructor_field_name(assistant) in fields
 
     otis.post_30x(
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(
             identity="anonymous",
             **{
@@ -150,7 +150,7 @@ def test_comments_to_a_former_instructor_are_dropped(otis):
 
     otis.post_30x(
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(**{instructor_field_name(removed): "Hi"}),
     )
     assert not InstructorComment.objects.exists()
@@ -163,18 +163,18 @@ def test_submit_anonymous_with_link(otis):
     otis.login(alice)
 
     resp = otis.post_30x(
-        "survey-submit", survey.pk, data=_response(identity="anonymous_link")
+        "survey-submit", survey.slug, data=_response(identity="anonymous_link")
     )
 
     feedback = GMFeedback.objects.get(survey=survey)
     assert feedback.student is None
     assert feedback.token is not None
     # Submitting lands on the private link, since nothing else leads back to it.
-    link = otis.url("survey-gm-feedback", survey.pk, feedback.token)
+    link = otis.url("survey-gm-feedback", survey.slug, feedback.token)
     otis.assert_redirects(resp, link)
 
     # The survey page can't link back, but says what the link looks like.
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     prefix = resp.context["private_link_prefix"]
     assert f"http://testserver{link}" == f"{prefix}{feedback.token}/"
 
@@ -188,7 +188,7 @@ def test_anonymous_link_leaves_instructor_comments_anonymous(otis):
 
     otis.post_30x(
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(
             identity="anonymous_link",
             **{instructor_field_name(assistant): "Thanks!"},
@@ -204,7 +204,7 @@ def test_optional_fields_can_be_skipped(otis):
     survey = SurveyFactory.create(semester=alice.semester)
     otis.login(alice)
 
-    otis.post_30x("survey-submit", survey.pk, data=_response(satisfaction=""))
+    otis.post_30x("survey-submit", survey.slug, data=_response(satisfaction=""))
     feedback = GMFeedback.objects.get(survey=survey)
     assert feedback.satisfaction is None
     assert feedback.anything_else == ""
@@ -221,7 +221,7 @@ def test_invalid_submission_keeps_input(otis):
     # Missing signing choice: nothing is saved and the form comes back filled in.
     resp = otis.post_ok(
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(identity="", **{instructor_field_name(assistant): "Thanks!"}),
     )
     form = resp.context["form"]
@@ -239,13 +239,13 @@ def test_form_drops_unasked_fields(otis):
     )
     otis.login(alice)
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert set(resp.context["form"].fields) == {"essay", "identity"}
 
     # Posting a field the form dropped doesn't sneak it in.
     otis.post_30x(
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(
             satisfaction="3",
             anything_else="Sneaky",
@@ -264,12 +264,12 @@ def test_blank_instructor_prompt_drops_field(otis):
     bob = verified_student(assistants=[assistant])
     survey = SurveyFactory.create(semester=bob.semester)
     otis.login(bob)
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert instructor_field_name(assistant) in resp.context["form"].fields
 
     survey.instructor_comments_prompt = ""
     survey.save()
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert set(resp.context["form"].fields) == {
         "essay",
         "satisfaction",
@@ -284,11 +284,11 @@ def test_cannot_submit_twice(otis):
     survey = SurveyFactory.create(semester=alice.semester)
     otis.login(alice)
 
-    otis.post_30x("survey-submit", survey.pk, data=_response())
+    otis.post_30x("survey-submit", survey.slug, data=_response())
     resp = otis.post_redirects(
-        otis.url("survey-detail", survey.pk),
+        otis.url("survey-detail", survey.slug),
         "survey-submit",
-        survey.pk,
+        survey.slug,
         data=_response(essay="Second try"),
         follow=True,
     )
@@ -308,20 +308,20 @@ def test_cannot_submit_when_closed(otis):
 
     for now in ("2021-08-31", "2021-10-02"):
         with freeze_time(now, tz_offset=0):
-            resp = otis.get_ok("survey-detail", survey.pk)
+            resp = otis.get_ok("survey-detail", survey.slug)
             assert "form" not in resp.context
             otis.assert_testid(resp, "survey-not-open")
             otis.post_redirects(
-                otis.url("survey-detail", survey.pk),
+                otis.url("survey-detail", survey.slug),
                 "survey-submit",
-                survey.pk,
+                survey.slug,
                 data=_response(),
             )
     assert not SurveyCompletion.objects.exists()
     assert not GMFeedback.objects.exists()
 
     with freeze_time("2021-09-15", tz_offset=0):
-        otis.post_30x("survey-submit", survey.pk, data=_response())
+        otis.post_30x("survey-submit", survey.slug, data=_response())
     assert SurveyCompletion.objects.filter(survey=survey, student=alice).exists()
 
 
@@ -331,8 +331,8 @@ def test_other_semester_cannot_submit(otis):
     old = verified_student(semester=SemesterFactory.create(end_year=2020))
     otis.login(old)
 
-    otis.get_denied("survey-detail", survey.pk)
-    otis.post_denied("survey-submit", survey.pk, data=_response())
+    otis.get_denied("survey-detail", survey.slug)
+    otis.post_denied("survey-submit", survey.slug, data=_response())
     assert not GMFeedback.objects.exists()
 
 
@@ -343,8 +343,8 @@ def test_unverified_student_denied(otis):
     otis.login(alice)
 
     otis.get_denied("survey-list")
-    otis.get_denied("survey-detail", survey.pk)
-    otis.post_denied("survey-submit", survey.pk, data=_response())
+    otis.get_denied("survey-detail", survey.slug)
+    otis.post_denied("survey-submit", survey.slug, data=_response())
     assert not SurveyCompletion.objects.exists()
 
 
@@ -355,15 +355,15 @@ def test_instructor_preview(otis):
     survey = SurveyFactory.create(semester=alice.semester)
     otis.login(assistant)
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert resp.context["preview"]
     assert resp.context["form"].instructor_field_names == ["instructor_comments"]
-    otis.post_denied("survey-submit", survey.pk, data=_response())
+    otis.post_denied("survey-submit", survey.slug, data=_response())
     assert not GMFeedback.objects.exists()
 
     # Instructing in another semester doesn't count.
     otis.login(AssistantFactory.create())
-    otis.get_denied("survey-detail", survey.pk)
+    otis.get_denied("survey-detail", survey.slug)
 
 
 @pytest.mark.django_db
@@ -372,12 +372,12 @@ def test_superuser_preview(otis):
     admin = UserFactory.create(is_staff=True, is_superuser=True)
     otis.login(admin)
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     assert resp.context["preview"]
     assert resp.context["form"].instructor_field_names == ["instructor_comments"]
     assert "instructor_comments" in resp.context["form"].fields
     otis.assert_testid(resp, "survey-preview")
-    otis.post_denied("survey-submit", survey.pk, data=_response())
+    otis.post_denied("survey-submit", survey.slug, data=_response())
 
 
 @pytest.mark.django_db
@@ -403,7 +403,7 @@ def test_grant_achievements_button(otis):
 
     with freeze_time("2021-10-02", tz_offset=0):
         otis.post_redirects(
-            otis.url("survey-list"), "survey-grant-achievements", closed.pk
+            otis.url("survey-list"), "survey-grant-achievements", closed.slug
         )
     closed.refresh_from_db()
     assert closed.achievement_awarded_at == datetime.datetime(2021, 10, 2, tzinfo=UTC)
@@ -440,7 +440,7 @@ def test_grant_achievements_refused(otis):
         resp = otis.post_redirects(
             otis.url("survey-list"),
             "survey-grant-achievements",
-            survey.pk,
+            survey.slug,
             follow=True,
         )
         assert any(m.level == message_levels.ERROR for m in resp.context["messages"])
@@ -464,10 +464,10 @@ def test_grant_achievements_needs_superuser(otis):
     otis.login(assistant)
     resp = otis.get_ok("survey-list")
     otis.assert_no_testid(resp, f"survey-award-{closed.pk}")
-    otis.post_denied("survey-grant-achievements", closed.pk)
+    otis.post_denied("survey-grant-achievements", closed.slug)
 
     otis.login(student)
-    otis.post_denied("survey-grant-achievements", closed.pk)
+    otis.post_denied("survey-grant-achievements", closed.slug)
     assert not AchievementUnlock.objects.exists()
 
 
@@ -479,7 +479,7 @@ def test_signed_response_shows_reply(otis):
     GMFeedbackFactory.create(survey=survey, student=alice, reply="Glad to hear it")
     otis.login(alice)
 
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     otis.assert_testid(resp, "survey-reply")
 
 
@@ -490,7 +490,7 @@ def test_private_link(otis):
     # Anyone with the link can see the feedback, since nothing ties it to a student.
     otis.login(verified_student())
 
-    resp = otis.get_ok("survey-gm-feedback", survey.pk, feedback.token)
+    resp = otis.get_ok("survey-gm-feedback", survey.slug, feedback.token)
     assert resp.context["gm_feedback"] == feedback
     otis.assert_testid(resp, "survey-private-link")
     otis.assert_no_testid(resp, "survey-reply")
@@ -498,24 +498,36 @@ def test_private_link(otis):
 
     feedback.is_read = True
     feedback.save()
-    resp = otis.get_ok("survey-gm-feedback", survey.pk, feedback.token)
+    resp = otis.get_ok("survey-gm-feedback", survey.slug, feedback.token)
     otis.assert_testid(resp, "survey-read")
 
     feedback.reply = "Glad to hear it"
     feedback.save()
-    resp = otis.get_ok("survey-gm-feedback", survey.pk, feedback.token)
+    resp = otis.get_ok("survey-gm-feedback", survey.slug, feedback.token)
     otis.assert_testid(resp, "survey-reply")
 
-    otis.get_not_found("survey-gm-feedback", survey.pk, uuid.uuid4())
-    # The token only works under its own survey.
-    other = SurveyFactory.create()
-    otis.get_not_found("survey-gm-feedback", other.pk, feedback.token)
+    otis.get_not_found("survey-gm-feedback", survey.slug, uuid.uuid4())
+
+
+@pytest.mark.django_db
+def test_private_link_survives_slug_change(otis):
+    survey = SurveyFactory.create(slug="1")
+    feedback = GMFeedbackFactory.create(survey=survey, token=uuid.uuid4())
+    old_link = otis.url("survey-gm-feedback", "1", feedback.token)
+    survey.slug = "fall-survey"
+    survey.save()
+    otis.login(verified_student())
+
+    otis.assert_redirects(
+        otis.client.get(old_link),
+        otis.url("survey-gm-feedback", "fall-survey", feedback.token),
+    )
 
 
 @pytest.mark.django_db
 def test_private_link_requires_login(otis):
     feedback = GMFeedbackFactory.create(token=uuid.uuid4())
-    otis.get_login_redirect("survey-gm-feedback", feedback.survey.pk, feedback.token)
+    otis.get_login_redirect("survey-gm-feedback", feedback.survey.slug, feedback.token)
 
 
 @pytest.mark.django_db
@@ -696,7 +708,7 @@ def test_gm_feedback_inbox(otis):
     replied = GMFeedbackFactory.create(survey=survey, is_read=True, reply="Hi")
 
     def shown(**data: str) -> list[GMFeedback]:
-        resp = otis.get_ok("survey-gm-feedback-inbox", survey.pk, data=data)
+        resp = otis.get_ok("survey-gm-feedback-inbox", survey.slug, data=data)
         return list(resp.context["page_obj"])
 
     # Unread by default, which is what there is to do something about.
@@ -718,10 +730,10 @@ def test_gm_feedback_inbox_is_superuser_only(otis):
     feedback = GMFeedbackFactory.create(survey=survey, student=alice)
     for user in (alice.user, assistant.user):
         otis.login(user)
-        otis.get_denied("survey-gm-feedback-inbox", survey.pk)
+        otis.get_denied("survey-gm-feedback-inbox", survey.slug)
         otis.post_denied(
             "survey-gm-feedback-respond",
-            survey.pk,
+            survey.slug,
             feedback.pk,
             data={"action": "reply", "reply": "Hi"},
         )
@@ -738,11 +750,11 @@ def test_gm_feedback_respond(otis):
 
     def respond(**data: str):
         return otis.post_30x(
-            "survey-gm-feedback-respond", survey.pk, feedback.pk, data=data
+            "survey-gm-feedback-respond", survey.slug, feedback.pk, data=data
         )
 
     # Viewing the inbox doesn't mark anything read.
-    otis.get_ok("survey-gm-feedback-inbox", survey.pk)
+    otis.get_ok("survey-gm-feedback-inbox", survey.slug)
     feedback.refresh_from_db()
     assert not feedback.is_read
 
@@ -755,7 +767,7 @@ def test_gm_feedback_respond(otis):
 
     with freeze_time("2021-09-15", tz_offset=0):
         resp = respond(action="reply", reply="  Thanks!  ", back_status="all")
-    assert resp["Location"] == otis.url("survey-gm-feedback-inbox", survey.pk) + (
+    assert resp["Location"] == otis.url("survey-gm-feedback-inbox", survey.slug) + (
         "?status=all"
     )
     feedback.refresh_from_db()
@@ -779,12 +791,12 @@ def test_gm_feedback_respond(otis):
     # The feedback only answers to its own survey.
     otis.post_not_found(
         "survey-gm-feedback-respond",
-        SurveyFactory.create().pk,
+        SurveyFactory.create().slug,
         feedback.pk,
         data={"action": "read"},
     )
     assert (
-        otis.get("survey-gm-feedback-respond", survey.pk, feedback.pk).status_code
+        otis.get("survey-gm-feedback-respond", survey.slug, feedback.pk).status_code
         == 405
     )
 
@@ -794,25 +806,25 @@ def test_gm_feedback_respond_returns_to_page(otis):
     survey = SurveyFactory.create()
     feedbacks = GMFeedbackFactory.create_batch(RESPONSES_PER_PAGE + 1, survey=survey)
     otis.login(UserFactory.create(is_staff=True, is_superuser=True))
-    inbox = otis.url("survey-gm-feedback-inbox", survey.pk)
+    inbox = otis.url("survey-gm-feedback-inbox", survey.slug)
 
     otis.post_redirects(
         f"{inbox}?page=2",
         "survey-gm-feedback-respond",
-        survey.pk,
+        survey.slug,
         feedbacks[-1].pk,
         data={"action": "read", "back_status": "unread", "back_page": "2"},
     )
     # Page 2 is now empty under the unread filter, so it shows page 1.
     resp = otis.get_ok(
-        "survey-gm-feedback-inbox", survey.pk, data={"status": "unread", "page": "2"}
+        "survey-gm-feedback-inbox", survey.slug, data={"status": "unread", "page": "2"}
     )
     assert resp.context["page_obj"].number == 1
     # A forged return page can't point anywhere but the inbox.
     otis.post_redirects(
         inbox,
         "survey-gm-feedback-respond",
-        survey.pk,
+        survey.slug,
         feedbacks[0].pk,
         data={"action": "read", "back_status": "evil", "back_page": "x"},
     )
@@ -826,7 +838,7 @@ def test_cannot_reply_to_unreachable_feedback(otis):
 
     resp = otis.post_ok(
         "survey-gm-feedback-respond",
-        survey.pk,
+        survey.slug,
         feedback.pk,
         data={"action": "reply", "reply": "Hello?"},
         follow=True,
@@ -848,13 +860,13 @@ def test_instructor_comment_inbox(otis):
     theirs = InstructorCommentFactory.create(survey=survey)
     otis.login(assistant)
 
-    resp = otis.get_ok("survey-instructor-comment-inbox", survey.pk)
+    resp = otis.get_ok("survey-instructor-comment-inbox", survey.slug)
     assert list(resp.context["page_obj"]) == [mine]
 
     otis.post_redirects(
-        otis.url("survey-instructor-comment-inbox", survey.pk),
+        otis.url("survey-instructor-comment-inbox", survey.slug),
         "survey-instructor-comment-mark",
-        survey.pk,
+        survey.slug,
         mine.pk,
         data={"action": "read"},
     )
@@ -864,7 +876,7 @@ def test_instructor_comment_inbox(otis):
     # Someone else's comments can't be touched.
     otis.post_not_found(
         "survey-instructor-comment-mark",
-        survey.pk,
+        survey.slug,
         theirs.pk,
         data={"action": "read"},
     )
@@ -874,11 +886,11 @@ def test_instructor_comment_inbox(otis):
     # The student sees it was read.
     SurveyCompletionFactory.create(survey=survey, student=alice)
     otis.login(alice)
-    resp = otis.get_ok("survey-detail", survey.pk)
+    resp = otis.get_ok("survey-detail", survey.slug)
     otis.assert_testid(resp, "survey-instructor-read")
 
     # Students can't see the inbox at all.
-    otis.get_denied("survey-instructor-comment-inbox", survey.pk)
+    otis.get_denied("survey-instructor-comment-inbox", survey.slug)
 
 
 def test_satisfaction_emoji():

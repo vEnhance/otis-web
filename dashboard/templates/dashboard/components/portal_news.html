@@ -49,7 +49,7 @@
   {% for survey in news.surveys %}
     <li class="mb-3">
       <span class="emoji-text">📝</span>
-      <b><a class="alert-link" href="{% url "survey-detail" survey.pk %}">{{ survey.name }}</a></b>
+      <b><a class="alert-link" href="{% url "survey-detail" survey.slug %}">{{ survey.name }}</a></b>
       | {% timestamp survey.opens_at "relative" %}
       <br />
       <em class="text-muted">Survey open.

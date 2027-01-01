@@ -29,6 +29,7 @@ class Survey(models.Model):
         help_text="The semester whose students take this survey",
     )
     name = models.CharField(max_length=80, help_text="For example, Survey 1")
+    slug = models.SlugField(help_text="Slug for the survey URL", unique=True)
     opens_at = models.DateTimeField(help_text="When submissions open")
     closes_at = models.DateTimeField(help_text="When submissions close")
     achievement = models.ForeignKey(
@@ -69,7 +70,7 @@ class Survey(models.Model):
         return f"{self.semester}: {self.name}"
 
     def get_absolute_url(self) -> str:
-        return reverse("survey-detail", args=(self.pk,))
+        return reverse("survey-detail", args=(self.slug,))
 
     @property
     def is_open(self) -> bool:

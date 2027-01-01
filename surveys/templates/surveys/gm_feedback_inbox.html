@@ -27,7 +27,7 @@
         {% endif %}
         <form method="post"
               class="survey-entry-actions"
-              action="{% url "survey-gm-feedback-respond" survey.pk feedback.pk %}">
+              action="{% url "survey-gm-feedback-respond" survey.slug feedback.pk %}">
           {% include "surveys/components/inbox_back.html" %}
           {% if feedback.is_read %}
             <button type="submit"
